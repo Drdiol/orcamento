@@ -240,9 +240,9 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 10px;border-top:1px solid
     </div>
     <h3>Onde é o evento?</h3>
     <div class="opts">
-      <label class="opt"><input type="radio" name="loc" value="cidade" checked><b>Na cidade do editor</b><small>Sem adicional de deslocamento.</small></label>
-      <label class="opt"><input type="radio" name="loc" value="fora-dia"><b>Fora da cidade · volta no mesmo dia</b><small>Você busca e leva o editor.</small><span class="pr" id="pr-foradia"></span></label>
-      <label class="opt"><input type="radio" name="loc" value="fora-noite"><b>Fora da cidade · volta só no dia seguinte</b><small>Você busca e leva o editor. Editor fica fora mais de um dia.</small><span class="pr" id="pr-foranoite"></span></label>
+      <label class="opt"><input type="radio" name="loc" value="cidade" checked><b>Em Goiânia</b><small>Sem adicional de deslocamento.</small></label>
+      <label class="opt"><input type="radio" name="loc" value="fora-dia"><b>Fora de Goiânia · volta no mesmo dia</b><small>Viagem por sua conta.</small><span class="pr" id="pr-foradia"></span></label>
+      <label class="opt"><input type="radio" name="loc" value="fora-noite"><b>Fora de Goiânia · volta só no dia seguinte</b><small>Viagem e hospedagem por sua conta.</small><span class="pr" id="pr-foranoite"></span></label>
     </div>
     <div id="loc-box"></div>
   </div>
@@ -576,8 +576,8 @@ function calc() {
   if (presencial()) {
     const E = C.longo.evento, h = +$("#horasEv").value, he = Math.max(0, h - E.horasInclusas);
     if (he) { const v = he * E.horaExtra; evAdd += v; linhas.push([`${he}h além das ${E.horasInclusas}h no local (${brl(E.horaExtra)}/h)`, v]); }
-    if (radio("loc") === "fora-dia") { evAdd += E.foraMesmoDia; linhas.push(["Evento fora da cidade, volta no mesmo dia", E.foraMesmoDia]); }
-    if (radio("loc") === "fora-noite") { const v = (sub + evAdd) * E.foraPernoite; evAdd += v; linhas.push([`Evento fora da cidade, volta no dia seguinte (+${pct(E.foraPernoite)} do total)`, v]); }
+    if (radio("loc") === "fora-dia") { evAdd += E.foraMesmoDia; linhas.push(["Evento fora de Goiânia, volta no mesmo dia (taxa)", E.foraMesmoDia]); }
+    if (radio("loc") === "fora-noite") { const v = (sub + evAdd) * E.foraPernoite; evAdd += v; linhas.push([`Evento fora de Goiânia, volta no dia seguinte (taxa +${pct(E.foraPernoite)} do total)`, v]); }
   }
   return { cat, longo, nivel, motivos, linhas, total: sub + taxa + desconto + evAdd, prazo, tier, presencial: presencial(), pac, pacoteOk, desconto };
 }
@@ -717,7 +717,7 @@ function render() {
     $("#horasEv-sub").textContent = h > E.horasInclusas ? `+${h - E.horasInclusas}h × ${brl(E.horaExtra)}` : `até ${E.horasInclusas}h incluso`;
     $("#pr-foradia").textContent = "+" + brl(E.foraMesmoDia); $("#pr-foranoite").textContent = "+" + pct(E.foraPernoite) + " do total";
     $("#loc-box").innerHTML = `<div class="note info"><b>${E.horasInclusas}h no local estão incluídas.</b> Cada hora a mais: ${brl(E.horaExtra)}. As horas contam da chegada do editor até a entrega do vídeo, mesmo se o evento atrasar.</div>`
-      + (radio("loc") !== "cidade" ? `<div class="note warn"><b>Transporte por sua conta:</b> você busca o editor e leva de volta. ${radio("loc") === "fora-dia" ? `Volta no mesmo dia: +${brl(E.foraMesmoDia)}.` : `Volta só no dia seguinte: +${pct(E.foraPernoite)} sobre o valor total, porque o editor fica mais de um dia fora da ilha de edição.`}</div>` : "");
+      + (radio("loc") !== "cidade" ? `<div class="note warn"><b>${radio("loc") === "fora-dia" ? "Viagem por sua conta" : "Viagem, hospedagem e alimentação por sua conta"}:</b> você busca o editor e leva de volta${radio("loc") === "fora-noite" ? ", e cobre hotel e refeições" : ""}. ${radio("loc") === "fora-dia" ? `Taxa de deslocamento: +${brl(E.foraMesmoDia)}.` : `Taxa de +${pct(E.foraPernoite)} sobre o valor total.`} A taxa é à parte dos custos da viagem: é porque, fora de Goiânia, o editor deixa de pegar outros trabalhos ${radio("loc") === "fora-dia" ? "naquele dia" : "nesses dias"}.</div>` : "");
   }
 
   // prazo
@@ -769,7 +769,7 @@ function render() {
     ["Alterações", `${al.rodadas} rodadas de ajustes simples, feitas só durante o preview (com marca d'água). Cada rodada é uma lista única, enviada de uma vez, com o minuto e o segundo de cada ajuste e o que muda (ex.: "0:42 trocar a imagem da fachada pela 03_equipe.jpg"). Até ${al.trocasPorRodada} trocas de cenas de apoio por rodada. Pedido com mais de ${al.reestruturaAcima} cenas trocadas é reestruturação. Depois do pagamento e da entrega do master, não há alteração. Na edição no evento os ajustes são feitos só no local, antes da entrega.`],
     ["Roteiro (vídeo curto)", "O roteiro é a referência do que deve ser entregue: ordem, falas, nomes e onde entram as imagens de apoio. Sem roteiro a edição tem adicional, e erros de nome ou de ordem contam como alteração."],
     ["Imagens de apoio", "Escolhidas e separadas pelo cliente, numa pasta só com o que vai entrar, nomeadas na ordem do roteiro, dentro do limite do nível. Pasta bruta para o editor garimpar não é aceita: o prazo começa quando chega a seleção."],
-    ["Edição no evento: horas e deslocamento", `O valor inclui ${C.longo.evento.horasInclusas}h no local, contadas da chegada do editor até a entrega do vídeo, mesmo se o evento atrasar. Hora extra: ${brl(C.longo.evento.horaExtra)}. Fora da cidade, o cliente busca e leva o editor; volta no mesmo dia: +${brl(C.longo.evento.foraMesmoDia)}; volta no dia seguinte: +${pct(C.longo.evento.foraPernoite)} do valor total.`],
+    ["Edição no evento: horas e deslocamento", `O valor inclui ${C.longo.evento.horasInclusas}h no local, contadas da chegada do editor até a entrega do vídeo, mesmo se o evento atrasar. Hora extra: ${brl(C.longo.evento.horaExtra)}. Fora de Goiânia, viagem, hospedagem e alimentação são por conta do contratante (busca e leva o editor). Além disso há uma taxa, porque o editor deixa de pegar outros trabalhos: volta no mesmo dia +${brl(C.longo.evento.foraMesmoDia)}; volta no dia seguinte +${pct(C.longo.evento.foraPernoite)} do valor total.`],
     ["Edição no evento: backup", "A cópia de segurança dos cartões e arquivos é do cliente. O editor copia só o que vai usar na edição e não é responsável por guardar, subir ou entregar o material bruto. Backup e upload são cobrados à parte."],
     ["Multicâmera", `Trailer e corporativo: até ${C.gravacao.maxCamLongo} câmeras e ${C.gravacao.limiteGB.longo} GB no total. Vídeo curto: áudio é obrigatório em todas as câmeras. Câmera sem áudio = sincronia manual pela imagem, cobrada à parte (+${pct(C.curto.semAudio)}), mesmo que o pedido tenha sido feito como "com áudio".`],
     ["Música", `Trocar a música, ou incluir música num vídeo feito sem música, custa ${pct(al.musica)} do valor do vídeo. Se o editor escolheu a música, não existe troca gratuita. A música enviada pelo cliente é responsabilidade dele (direitos autorais): se a plataforma bloquear o vídeo, a troca é cobrada.`],
@@ -862,7 +862,7 @@ function gerarPDF() {
     : `${C.curto.niveis[R.nivel].nome} - ${({ talking: "Talking head", depoimento: "Depoimento", resumo: "Resumo" })[radio("fmt")]} - ${mmss(+$("#durC").value)}${cams() > 1 ? ` - ${cams() === 3 ? "3+" : 2} câmeras ${semAudio() ? "(sem áudio)" : "(com áudio)"}` : ""}`;
   titulo("Projeto");
   [["Vídeo", tipo], ["Quantidade", String(S.qty)],
-   ...(R.presencial ? [["No evento", `${$("#horasEv").value}h no local - ${{ cidade: "na cidade do editor", "fora-dia": "fora da cidade, volta no mesmo dia (cliente busca e leva)", "fora-noite": "fora da cidade, volta no dia seguinte (cliente busca e leva)" }[radio("loc")]}`]] : []),
+   ...(R.presencial ? [["No evento", `${$("#horasEv").value}h no local - ${{ cidade: "em Goiânia", "fora-dia": "fora de Goiânia, volta no mesmo dia (viagem por conta do contratante)", "fora-noite": "fora de Goiânia, volta no dia seguinte (viagem, hospedagem e alimentação por conta do contratante)" }[radio("loc")]}`]] : []),
    ["Gravação", `${radio("res") === "4k" ? "4K" : "Full HD"} - ${radio("cor") === "log" ? "LOG 10-bit (com color grading)" : "cor normal"}`],
    ["Entrega", `${radio("ent") === "vertical" ? "Vertical 9:16" : "Horizontal 16:9"}${$("#v2").checked ? (radio("ent") === "vertical" ? " + versão horizontal 16:9" : " + versão vertical 9:16") : ""}. Master por link do Drive (${C.entrega.driveDias} dias)`],
    ...(R.longo ? [] : [["Roteiro", radio("rot") === "nao" ? "Cliente não tem roteiro" : "Cliente envia o roteiro"]]),
