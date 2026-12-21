@@ -231,6 +231,21 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 10px;border-top:1px solid
     <label class="opt"><input type="radio" name="local" value="evento"><b>No evento (presencial)</b><small>O editor vai até o evento e entrega lá mesmo. Vídeo de até 3 min.</small><span class="pr" id="pr-evento"></span></label>
   </div>
   <div id="local-box"></div>
+  <div id="evento-opts" class="hidden">
+    <h3>Quantas horas o editor fica no local?</h3>
+    <div class="slider">
+      <div class="top"><span class="val" id="horasEv-val">9h</span><span class="sub" id="horasEv-sub"></span></div>
+      <input type="range" id="horasEv" min="2" max="16" step="1" value="9">
+      <div class="scale"><span>2h</span><span>9h</span><span>16h</span></div>
+    </div>
+    <h3>Onde é o evento?</h3>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="loc" value="cidade" checked><b>Na cidade do editor</b><small>Sem adicional de deslocamento.</small></label>
+      <label class="opt"><input type="radio" name="loc" value="fora-dia"><b>Fora da cidade · volta no mesmo dia</b><small>Você busca e leva o editor.</small><span class="pr" id="pr-foradia"></span></label>
+      <label class="opt"><input type="radio" name="loc" value="fora-noite"><b>Fora da cidade · volta só no dia seguinte</b><small>Você busca e leva o editor. Editor fica fora mais de um dia.</small><span class="pr" id="pr-foranoite"></span></label>
+    </div>
+    <div id="loc-box"></div>
+  </div>
 </section>
 
 <!-- GRAVAÇÃO E ENTREGA -->
@@ -382,6 +397,7 @@ const C = {
                    subtipos: ["Casamento", "15 anos", "After movie", "Resumo de evento"] },
     corporativo: { nome: "Corporativo", preco: 500, minInclusos: 3, minExtra: 150, prazo: 7,
                    subtipos: ["Institucional", "Evento corporativo", "Depoimentos"] },
+    evento: { horasInclusas: 9, horaExtra: 250, foraMesmoDia: 300, foraPernoite: 0.50 }, // edição no evento
     presencial: 1500          // edição NO EVENTO: vídeo de até 3 min (equipamento, transporte, descarregar material no local)
   },
 
@@ -556,7 +572,14 @@ function calc() {
   if (tier.id === "hoje") prazo = 0;
 
   if (presencial()) prazo = 0;
-  return { cat, longo, nivel, motivos, linhas, total: sub + taxa + desconto, prazo, tier, presencial: presencial(), pac, pacoteOk, desconto };
+  let evAdd = 0;
+  if (presencial()) {
+    const E = C.longo.evento, h = +$("#horasEv").value, he = Math.max(0, h - E.horasInclusas);
+    if (he) { const v = he * E.horaExtra; evAdd += v; linhas.push([`${he}h além das ${E.horasInclusas}h no local (${brl(E.horaExtra)}/h)`, v]); }
+    if (radio("loc") === "fora-dia") { evAdd += E.foraMesmoDia; linhas.push(["Evento fora da cidade, volta no mesmo dia", E.foraMesmoDia]); }
+    if (radio("loc") === "fora-noite") { const v = (sub + evAdd) * E.foraPernoite; evAdd += v; linhas.push([`Evento fora da cidade, volta no dia seguinte (+${pct(E.foraPernoite)} do total)`, v]); }
+  }
+  return { cat, longo, nivel, motivos, linhas, total: sub + taxa + desconto + evAdd, prazo, tier, presencial: presencial(), pac, pacoteOk, desconto };
 }
 
 /* ---------- render ---------- */
@@ -687,6 +710,15 @@ function render() {
     <div class="note warn"><b>Ajustes só no local, antes da entrega.</b> Você vê o vídeo no evento e pede os ajustes ali, na hora. Depois que o vídeo é entregue não existe rodada de alteração: qualquer mudança vira um novo trabalho, orçado à parte.</div>`
     : "";
   $("#tiers").classList.toggle("hidden", R.presencial);
+  $("#evento-opts").classList.toggle("hidden", !R.presencial);
+  if (R.presencial) {
+    const E = C.longo.evento, h = +$("#horasEv").value;
+    $("#horasEv-val").textContent = h + "h";
+    $("#horasEv-sub").textContent = h > E.horasInclusas ? `+${h - E.horasInclusas}h × ${brl(E.horaExtra)}` : `até ${E.horasInclusas}h incluso`;
+    $("#pr-foradia").textContent = "+" + brl(E.foraMesmoDia); $("#pr-foranoite").textContent = "+" + pct(E.foraPernoite) + " do total";
+    $("#loc-box").innerHTML = `<div class="note info"><b>${E.horasInclusas}h no local estão incluídas.</b> Cada hora a mais: ${brl(E.horaExtra)}. As horas contam da chegada do editor até a entrega do vídeo, mesmo se o evento atrasar.</div>`
+      + (radio("loc") !== "cidade" ? `<div class="note warn"><b>Transporte por sua conta:</b> você busca o editor e leva de volta. ${radio("loc") === "fora-dia" ? `Volta no mesmo dia: +${brl(E.foraMesmoDia)}.` : `Volta só no dia seguinte: +${pct(E.foraPernoite)} sobre o valor total, porque o editor fica mais de um dia fora da ilha de edição.`}</div>` : "");
+  }
 
   // prazo
   const t = R.tier;
@@ -737,6 +769,7 @@ function render() {
     ["Alterações", `${al.rodadas} rodadas de ajustes simples, feitas só durante o preview (com marca d'água). Cada rodada é uma lista única, enviada de uma vez, com o minuto e o segundo de cada ajuste e o que muda (ex.: "0:42 trocar a imagem da fachada pela 03_equipe.jpg"). Até ${al.trocasPorRodada} trocas de cenas de apoio por rodada. Pedido com mais de ${al.reestruturaAcima} cenas trocadas é reestruturação. Depois do pagamento e da entrega do master, não há alteração. Na edição no evento os ajustes são feitos só no local, antes da entrega.`],
     ["Roteiro (vídeo curto)", "O roteiro é a referência do que deve ser entregue: ordem, falas, nomes e onde entram as imagens de apoio. Sem roteiro a edição tem adicional, e erros de nome ou de ordem contam como alteração."],
     ["Imagens de apoio", "Escolhidas e separadas pelo cliente, numa pasta só com o que vai entrar, nomeadas na ordem do roteiro, dentro do limite do nível. Pasta bruta para o editor garimpar não é aceita: o prazo começa quando chega a seleção."],
+    ["Edição no evento: horas e deslocamento", `O valor inclui ${C.longo.evento.horasInclusas}h no local, contadas da chegada do editor até a entrega do vídeo, mesmo se o evento atrasar. Hora extra: ${brl(C.longo.evento.horaExtra)}. Fora da cidade, o cliente busca e leva o editor; volta no mesmo dia: +${brl(C.longo.evento.foraMesmoDia)}; volta no dia seguinte: +${pct(C.longo.evento.foraPernoite)} do valor total.`],
     ["Edição no evento: backup", "A cópia de segurança dos cartões e arquivos é do cliente. O editor copia só o que vai usar na edição e não é responsável por guardar, subir ou entregar o material bruto. Backup e upload são cobrados à parte."],
     ["Multicâmera", `Trailer e corporativo: até ${C.gravacao.maxCamLongo} câmeras e ${C.gravacao.limiteGB.longo} GB no total. Vídeo curto: áudio é obrigatório em todas as câmeras. Câmera sem áudio = sincronia manual pela imagem, cobrada à parte (+${pct(C.curto.semAudio)}), mesmo que o pedido tenha sido feito como "com áudio".`],
     ["Música", `Trocar a música, ou incluir música num vídeo feito sem música, custa ${pct(al.musica)} do valor do vídeo. Se o editor escolheu a música, não existe troca gratuita. A música enviada pelo cliente é responsabilidade dele (direitos autorais): se a plataforma bloquear o vídeo, a troca é cobrada.`],
@@ -783,7 +816,7 @@ function codigo(t) { let h = 2166136261; for (const ch of t + "|dm") { h ^= ch.c
 function estado() {
   return { v: 1, cat: radio("cat"), fmt: radio("fmt"), cam: radio("cam"), aud: radio("aud"), durC: +$("#durC").value,
     lvl: S.picked, feats: $$('input[name="feat"]:checked').map(i => i.value), durL: +$("#durL").value, sub: radio("sub"),
-    local: radio("local"), rot: radio("rot"), res: radio("res"), cor: radio("cor"), ent: radio("ent"), v2: $("#v2").checked, regras: C.versaoRegras, mus: radio("mus"), tier: radio("tier"), receb: $("#receb").value,
+    local: radio("local"), rot: radio("rot"), res: radio("res"), cor: radio("cor"), ent: radio("ent"), v2: $("#v2").checked, regras: C.versaoRegras, horasEv: +$("#horasEv").value, loc: radio("loc"), mus: radio("mus"), tier: radio("tier"), receb: $("#receb").value,
     nome: $("#nome").value.trim(), qty: S.qty, img: S.img, motion: S.motion, motionPro: S.motionPro, ia: S.ia,
     total: Math.round(window._R.total), em: new Date().toISOString() };
 }
@@ -791,7 +824,7 @@ const setRadio = (n, v) => { const e = v && document.querySelector(`input[name="
 function restaurar(t) {
   const o = b64d(t);
   setRadio("cat", o.cat); render();
-  ["fmt", "cam", "aud", "rot", "mus", "local", "sub", "res", "cor", "ent"].forEach(n => setRadio(n, o[n])); $("#v2").checked = !!o.v2;
+  ["fmt", "cam", "aud", "rot", "mus", "local", "sub", "res", "cor", "ent", "loc"].forEach(n => setRadio(n, o[n])); $("#v2").checked = !!o.v2; if (o.horasEv) $("#horasEv").value = o.horasEv;
   $("#durC").value = o.durC; $("#durL").value = o.durL; S.picked = o.lvl || 1;
   $$('input[name="feat"]').forEach(i => i.checked = (o.feats || []).includes(i.value));
   render(); setRadio("tier", o.tier);
@@ -829,6 +862,7 @@ function gerarPDF() {
     : `${C.curto.niveis[R.nivel].nome} - ${({ talking: "Talking head", depoimento: "Depoimento", resumo: "Resumo" })[radio("fmt")]} - ${mmss(+$("#durC").value)}${cams() > 1 ? ` - ${cams() === 3 ? "3+" : 2} câmeras ${semAudio() ? "(sem áudio)" : "(com áudio)"}` : ""}`;
   titulo("Projeto");
   [["Vídeo", tipo], ["Quantidade", String(S.qty)],
+   ...(R.presencial ? [["No evento", `${$("#horasEv").value}h no local - ${{ cidade: "na cidade do editor", "fora-dia": "fora da cidade, volta no mesmo dia (cliente busca e leva)", "fora-noite": "fora da cidade, volta no dia seguinte (cliente busca e leva)" }[radio("loc")]}`]] : []),
    ["Gravação", `${radio("res") === "4k" ? "4K" : "Full HD"} - ${radio("cor") === "log" ? "LOG 10-bit (com color grading)" : "cor normal"}`],
    ["Entrega", `${radio("ent") === "vertical" ? "Vertical 9:16" : "Horizontal 16:9"}${$("#v2").checked ? (radio("ent") === "vertical" ? " + versão horizontal 16:9" : " + versão vertical 9:16") : ""}. Master por link do Drive (${C.entrega.driveDias} dias)`],
    ...(R.longo ? [] : [["Roteiro", radio("rot") === "nao" ? "Cliente não tem roteiro" : "Cliente envia o roteiro"]]),
