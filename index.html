@@ -269,7 +269,7 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 10px;border-top:1px solid
 </section>
 
 <!-- EXTRAS -->
-<section class="step">
+<section class="step" id="s-extras">
   <h2><span class="num" data-n="extras"></span>Inserções à parte</h2>
   <p class="hint">Motion graphics elaborados e cenas feitas com IA são cobrados à parte, por unidade, e têm limite por vídeo.</p>
   <div id="extras"></div>
@@ -294,6 +294,7 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 10px;border-top:1px solid
   <h2><span class="num" data-n="qtd"></span>Quantos vídeos?</h2>
   <p class="hint">Vídeos com as mesmas escolhas acima.</p>
   <div class="counter"><div><b>Quantidade de vídeos</b><small id="qty-desc"></small></div><div class="stepper" data-k="qty"></div></div>
+  <div id="pacote-box"></div>
 </section>
 
 <!-- PRAZO -->
@@ -408,6 +409,9 @@ const C = {
 
   alteracoes: { rodadas: 2, trocasPorRodada: 5, reestruturaAcima: 6, musica: 0.30, reestruturacao: 0.60 },
   sinalPrioridade: 0.50,
+  // desconto por pacote (só sobre a edição; não vale com prioridade nem na edição no evento)
+  pacote: [{ min: 5, desc: 0.10 }, { min: 10, desc: 0.15 }],
+  sinalPacote: 0.50, sinalPacoteMin: 10,   // pacote a partir de 10 vídeos exige entrada de 50%
   versaoRegras: "21/12/2026", // mude a data sempre que mudar alguma regra
   gravacao: { k4: 0.15, log: 0.25, versaoExtra: 0.85, limiteGB: { curto: 30, longo: 350 }, maxCamLongo: 3 },
   entrega: { driveDias: 7, brutoHoras: 48 },
@@ -522,6 +526,7 @@ function calc() {
     if (dur > P.minInclusos) { const v = (dur - P.minInclusos) * P.minExtra; porVideo += v; linhas.push([`${dur - P.minInclusos} min além de ${P.minInclusos} (${brl(P.minExtra)}/min)`, v]); }
     prazo = P.prazo;
   }
+  const edCore = porVideo; // edição em si (antes de 4K, LOG, extras e versão extra)
   const G = C.gravacao;
   if (radio("res") === "4k") { const v = baseEd * G.k4; porVideo += v; linhas.push([`Gravação em 4K (+${pct(G.k4)})`, v]); }
   if (radio("cor") === "log") { const v = baseEd * G.log; porVideo += v; linhas.push([`Color grading: material em LOG 10-bit (+${pct(G.log)})`, v]); }
@@ -539,6 +544,10 @@ function calc() {
   const tier = presencial() ? tierList[0] : (tierList.find(t => t.id === radio("tier")) || tierList[0]);
   const taxa = sub * tier.taxa;
   if (taxa) linhas.push([`${tier.nome} (+${pct(tier.taxa)} da edição)`, taxa]);
+  const pac = [...C.pacote].reverse().find(f => S.qty >= f.min);
+  const pacoteOk = !!pac && !tier.taxa && !presencial();
+  const desconto = pacoteOk ? -edCore * S.qty * pac.desc : 0;
+  if (desconto) linhas.push([`Desconto de pacote: ${S.qty} vídeos (-${pct(pac.desc)} sobre a edição)`, desconto]);
 
   // prazo em dias úteis
   if (!longo) prazo += Math.floor((S.qty - 1) / 2); else prazo += (S.qty - 1) * 3;
@@ -547,7 +556,7 @@ function calc() {
   if (tier.id === "hoje") prazo = 0;
 
   if (presencial()) prazo = 0;
-  return { cat, longo, nivel, motivos, linhas, total: sub + taxa, prazo, tier, presencial: presencial() };
+  return { cat, longo, nivel, motivos, linhas, total: sub + taxa + desconto, prazo, tier, presencial: presencial(), pac, pacoteOk, desconto };
 }
 
 /* ---------- render ---------- */
@@ -684,6 +693,15 @@ function render() {
   $("#tier-box").innerHTML = R.presencial ? `<div class="note info">Na edição no evento não existe fila: a entrega é no próprio evento, no horário combinado com o editor.</div>` : t.taxa ? `<div class="note warn"><b>Vídeos com prioridade são cobrados com +${pct(t.taxa)} sobre o valor da edição.</b> Para entregar antes, o editor passa o seu vídeo na frente de outro cliente que já estava na fila. Por isso precisa valer a pena para os dois.</div>
     <div class="note bad"><b>Prioridade só com ${pct(C.sinalPrioridade)} pago antes: ${brl(R.total * C.sinalPrioridade)}.</b> A vaga na frente da fila só é reservada quando esse pagamento cai. Sem o pagamento, o vídeo entra na fila normal.</div>` : "";
 
+  // pacote
+  const faixas = C.pacote.map((f, i) => { const prox = C.pacote[i + 1]; return `${prox ? `${f.min} a ${prox.min - 1}` : `${f.min} ou mais`} vídeos: -${pct(f.desc)}`; }).join(" · ");
+  const condPac = `Vale para o mesmo cliente, mesmo estilo e mesma gravação, com o material de todos os vídeos entregue de uma vez. O desconto é só sobre a edição (motion elaborado, IA, versão extra, LOG e 4K seguem com preço cheio) e não vale com prioridade nem na edição no evento.${S.qty >= C.sinalPacoteMin ? ` <b>Pacote de ${C.sinalPacoteMin} vídeos ou mais exige entrada de ${pct(C.sinalPacote)} (${brl(R.total * C.sinalPacote)}) para fechar.</b>` : ""}`;
+  $("#pacote-box").innerHTML = !R.pac
+    ? `<div class="note info"><b>Desconto de pacote</b> · ${faixas}. Faltam ${C.pacote[0].min - S.qty} vídeo(s) para o primeiro desconto.</div>`
+    : R.pacoteOk
+      ? `<div class="note ok"><b>Desconto de pacote aplicado: -${pct(R.pac.desc)} sobre a edição (${brl(-R.desconto)}).</b> ${condPac}</div>`
+      : `<div class="note warn"><b>Sem desconto de pacote</b> porque ${R.presencial ? "a edição é no evento" : "você escolheu prioridade"}. ${condPac}</div>`;
+
   const rv = $("#receb").value; let pb = "";
   if (rv) {
     const r = new Date(rv), ini = efetivo(r);
@@ -724,6 +742,7 @@ function render() {
     ["Música", `Trocar a música, ou incluir música num vídeo feito sem música, custa ${pct(al.musica)} do valor do vídeo. Se o editor escolheu a música, não existe troca gratuita. A música enviada pelo cliente é responsabilidade dele (direitos autorais): se a plataforma bloquear o vídeo, a troca é cobrada.`],
     ["Reestruturação", `Mudar a história, a ordem ou pedir um vídeo diferente do combinado é reestruturação: ${pct(al.reestruturacao)} do valor do vídeo.`],
     ["Pagamento e entrega", `Você aprova por um preview em baixa resolução, com marca d'água grande no centro do vídeo. Depois das alterações e do pagamento total, o master limpo é entregue nas configurações combinadas, por um link do Drive que fica disponível por ${C.entrega.driveDias} dias corridos: baixe e guarde, o editor não hospeda vídeos. O material bruto é apagado ${C.entrega.brutoHoras}h depois da entrega. Arquivo de projeto não é entregue.`],
+    ["Desconto de pacote", `${C.pacote.map(f => `A partir de ${f.min} vídeos: -${pct(f.desc)}`).join("; ")}, só sobre a edição. Vale para o mesmo cliente, mesmo estilo e mesma gravação, com todo o material entregue de uma vez. Não vale com prioridade nem na edição no evento. A partir de ${C.sinalPacoteMin} vídeos, o pacote exige entrada de ${pct(C.sinalPacote)} para fechar.`],
     ["Prioridade", `Prioridade e expresso exigem ${pct(C.sinalPrioridade)} do total pago antes: só assim a vaga na frente da fila é reservada. Se o material não chega no horário combinado, o vídeo volta para a fila normal e esse valor não é devolvido.`]
   ].map(([b, p]) => `<div class="rule"><b>${b}</b><p>${p}</p></div>`).join("");
 
@@ -822,6 +841,11 @@ function gerarPDF() {
   R.linhas.forEach(([a, v]) => { const ls = doc.splitTextToSize(pdfTxt(a), W - 2 * M - 34); novaPag(ls.length * 4.3 + 2); doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(40, 40, 46); doc.text(ls, M, y); txt(brl(v), W - M, 9.5, "normal", [40, 40, 46], { align: "right" }); y += ls.length * 4.3 + 1.8; });
   y += 2; doc.setDrawColor(30, 30, 34); doc.line(M, y, W - M, y); y += 7;
   txt("Total estimado", M, 13, "bold"); txt(brl(R.total), W - M, 13, "bold", [30, 30, 34], { align: "right" }); y += 6;
+  if (R.pacoteOk && S.qty >= C.sinalPacoteMin) {
+    novaPag(16); doc.setFillColor(236, 247, 240); doc.setDrawColor(92, 194, 138); doc.roundedRect(M, y, W - 2 * M, 13, 2, 2, "FD"); y += 5.5;
+    txt(`Pacote de ${S.qty} vídeos: entrada de ${pct(C.sinalPacote)} (${brl(R.total * C.sinalPacote)}) para fechar.`, M + 4, 9.5, "bold", [30, 110, 60]); y += 4.5;
+    txt("Desconto válido com todo o material entregue de uma vez, mesmo estilo e mesma gravação.", M + 4, 8.5, "normal", [30, 110, 60]); y += 7;
+  }
   if (R.tier.taxa && !R.presencial) {
     novaPag(16); doc.setFillColor(253, 240, 236); doc.setDrawColor(229, 120, 100); doc.roundedRect(M, y, W - 2 * M, 13, 2, 2, "FD"); y += 5.5;
     txt(`Prioridade: ${pct(C.sinalPrioridade)} do total (${brl(R.total * C.sinalPrioridade)}) pago ANTES para reservar a vaga.`, M + 4, 9.5, "bold", [150, 50, 35]); y += 4.5;
