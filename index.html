@@ -233,6 +233,30 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 10px;border-top:1px solid
   <div id="local-box"></div>
 </section>
 
+<!-- GRAVAÇÃO E ENTREGA -->
+<section class="step">
+  <h2><span class="num" data-n="grav"></span>Gravação e formato de entrega</h2>
+  <p class="hint">Isso muda o peso do trabalho na máquina e o que é entregue.</p>
+  <h3>Resolução da gravação</h3>
+  <div class="opts cols">
+    <label class="opt"><input type="radio" name="res" value="hd" checked><b>Full HD (1080p)</b><small>Padrão.</small></label>
+    <label class="opt"><input type="radio" name="res" value="4k"><b>4K</b><small>Arquivos mais pesados para editar e exportar.</small><span class="pr" id="pr-4k"></span></label>
+  </div>
+  <h3>Cor da gravação</h3>
+  <div class="opts cols">
+    <label class="opt"><input type="radio" name="cor" value="normal" checked><b>Cor normal</b><small>A imagem já sai com a cor pronta da câmera ou do celular.</small></label>
+    <label class="opt"><input type="radio" name="cor" value="log"><b>LOG (10-bit)</b><small>Imagem acinzentada, "lavada" (S-Log, V-Log, C-Log, D-Log...). Precisa de color grading.</small><span class="pr" id="pr-log"></span></label>
+  </div>
+  <div id="grav-box"></div>
+  <h3>Formato de entrega</h3>
+  <div class="opts cols">
+    <label class="opt"><input type="radio" name="ent" value="vertical" checked><b>Vertical 9:16</b><small>Reels, TikTok, Shorts, Stories.</small></label>
+    <label class="opt"><input type="radio" name="ent" value="horizontal"><b>Horizontal 16:9</b><small>YouTube, TV, telão, site.</small></label>
+  </div>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="v2"><b id="v2-t"></b><small>Não é só exportar de novo: legendas, enquadramento e motion são refeitos. Só a montagem é aproveitada.</small><span class="pr" id="pr-v2"></span></label>
+  <div id="ent-box"></div>
+</section>
+
 <!-- ROTEIRO (só vídeo curto) -->
 <section class="step" id="s-rot">
   <h2><span class="num" data-n="roteiro"></span>Você tem roteiro?</h2>
@@ -382,8 +406,14 @@ const C = {
     ]
   },
 
-  alteracoes: { rodadas: 2, musica: 0.30, reestruturacao: 0.60 },
-  sinalPrioridade: 0.50,      // prioridade/expresso: % do total pago ANTES para reservar a vaga
+  alteracoes: { rodadas: 2, trocasPorRodada: 5, reestruturaAcima: 6, musica: 0.30, reestruturacao: 0.60 },
+  sinalPrioridade: 0.50,
+  versaoRegras: "21/12/2026", // mude a data sempre que mudar alguma regra
+  gravacao: { k4: 0.15, log: 0.25, versaoExtra: 0.85, limiteGB: { curto: 30, longo: 350 }, maxCamLongo: 3 },
+  entrega: { driveDias: 7, brutoHoras: 48 },
+  // feriados nacionais (MM-DD fixos; AAAA-MM-DD móveis) — atualize os móveis todo ano
+  feriados: ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25",
+             "2026-02-16", "2026-02-17", "2026-04-03", "2026-06-04", "2027-02-08", "2027-02-09", "2027-03-26", "2027-05-27"],      // prioridade/expresso: % do total pago ANTES para reservar a vaga
   pdfSenha: "dm-orc-2026"     // senha de dono do PDF (impede edição/cópia nos leitores de PDF)
 };
 
@@ -449,7 +479,8 @@ function maxOf(k) {
 }
 
 /* ---------- datas / horário comercial ---------- */
-const isBiz = d => C.horario.dias.includes(d.getDay());
+const ehFeriado = d => { const md = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); return C.feriados.includes(md) || C.feriados.includes(d.getFullYear() + "-" + md); };
+const isBiz = d => C.horario.dias.includes(d.getDay()) && !ehFeriado(d);
 function nextBizDay(d) { const x = new Date(d); do { x.setDate(x.getDate() + 1); } while (!isBiz(x)); x.setHours(C.horario.inicio, 0, 0, 0); return x; }
 function efetivo(r) { // quando o material "conta" como recebido
   const x = new Date(r);
@@ -471,14 +502,14 @@ function toLocalInput(d) { const p = n => String(n).padStart(2, "0"); return `${
 /* ---------- cálculo ---------- */
 function calc() {
   const cat = radio("cat"), longo = isLongo();
-  const linhas = []; let porVideo = 0, prazo = 0, nivel = null, motivos = [];
+  const linhas = []; let porVideo = 0, prazo = 0, nivel = null, motivos = [], baseEd = 0;
 
   if (!longo) {
     const req = Math.max(1, ...$$('input[name="feat"]:checked').map(i => FEATS.find(f => f.id === i.value).lvl));
     nivel = Math.max(S.picked, req);
     motivos = $$('input[name="feat"]:checked').map(i => FEATS.find(f => f.id === i.value)).filter(f => f.lvl > S.picked);
     const L = C.curto.niveis[nivel], dur = +$("#durC").value;
-    porVideo = L.preco; linhas.push([`Edição ${L.nome} · ${mmss(dur)}`, L.preco]);
+    porVideo = baseEd = L.preco; linhas.push([`Edição ${L.nome} · ${mmss(dur)}`, L.preco]);
     if (dur > C.curto.duracaoBase) { const v = L.preco * C.curto.acrescimoLongo; porVideo += v; linhas.push([`Duração acima de ${mmss(C.curto.duracaoBase)} (+${pct(C.curto.acrescimoLongo)})`, v]); }
     if (cams() > 1) { const v = L.preco * C.curto.cameras[cams()]; porVideo += v; linhas.push([`${cams() === 3 ? "3+" : 2} câmeras: sincronizar e alternar ângulos (+${pct(C.curto.cameras[cams()])})`, v]); }
     if (semAudio()) { const v = L.preco * C.curto.semAudio; porVideo += v; linhas.push([`Câmera sem áudio: sincronia manual pela imagem (+${pct(C.curto.semAudio)})`, v]); }
@@ -487,16 +518,20 @@ function calc() {
     prazo = L.prazo;
   } else {
     const P = C.longo[cat], dur = +$("#durL").value, base = presencial() ? C.longo.presencial : P.preco;
-    porVideo = base; linhas.push([`${presencial() ? "Edição no evento" : "Montagem"} ${P.nome} · ${radio("sub") || ""} · até ${P.minInclusos} min`, base]);
+    porVideo = baseEd = base; linhas.push([`${presencial() ? "Edição no evento" : "Montagem"} ${P.nome} · ${radio("sub") || ""} · até ${P.minInclusos} min`, base]);
     if (dur > P.minInclusos) { const v = (dur - P.minInclusos) * P.minExtra; porVideo += v; linhas.push([`${dur - P.minInclusos} min além de ${P.minInclusos} (${brl(P.minExtra)}/min)`, v]); }
     prazo = P.prazo;
   }
+  const G = C.gravacao;
+  if (radio("res") === "4k") { const v = baseEd * G.k4; porVideo += v; linhas.push([`Gravação em 4K (+${pct(G.k4)})`, v]); }
+  if (radio("cor") === "log") { const v = baseEd * G.log; porVideo += v; linhas.push([`Color grading: material em LOG 10-bit (+${pct(G.log)})`, v]); }
 
   for (const k of Object.keys(C.extras)) {
     if (!S[k]) continue; const e = C.extras[k], v = S[k] * e.preco;
     porVideo += v; linhas.push([`${S[k]}× ${e.nome} (${brl(e.preco)} cada)`, v]);
   }
 
+  if ($("#v2").checked) { const v = porVideo * G.versaoExtra; porVideo += v; linhas.push([`Versão extra ${radio("ent") === "vertical" ? "horizontal 16:9" : "vertical 9:16"} (+${pct(G.versaoExtra)}: legendas, enquadramento e motion refeitos)`, v]); }
   const sub = porVideo * S.qty;
   if (S.qty > 1) linhas.push([`× ${S.qty} vídeos`, sub - porVideo]);
 
@@ -530,6 +565,7 @@ function render() {
       $("#pr-casa").textContent = brl(P.preco);
       $("#subtipos").innerHTML = P.subtipos.map((s, i) => `<label class="opt"><input type="radio" name="sub" value="${s}" ${i ? "" : "checked"}><b>${s}</b></label>`).join("");
     }
+    setRadio("ent", longo ? "horizontal" : "vertical");
     const tl = C.tiers[longo ? "longo" : "curto"];
     $("#tiers").innerHTML = tl.map((t, i) => `<label class="opt"><input type="radio" name="tier" value="${t.id}" ${i ? "" : "checked"}>
       <span class="pr">${t.taxa ? "+" + pct(t.taxa) : "sem taxa"}</span><b>${t.nome}</b><small>${t.desc}</small></label>`).join("");
@@ -541,7 +577,7 @@ function render() {
   // numeração das etapas
   $("#s-rot").classList.toggle("hidden", longo);
   let n = longo ? 3 : 4;
-  (longo ? [] : ["roteiro"]).concat(["extras", "musica", "qtd", "prazo", "regras", "resumo"]).forEach(id => { $(`[data-n="${id}"]`).textContent = String(n++).padStart(2, "0"); });
+  ["grav"].concat(longo ? [] : ["roteiro"]).concat(["extras", "musica", "qtd", "prazo", "regras", "resumo"]).forEach(id => { $(`[data-n="${id}"]`).textContent = String(n++).padStart(2, "0"); });
 
   // edição no evento: no máximo 3 min (vídeo maior só na ilha)
   const durL = $("#durL"), maxEv = C.longo.trailer.minInclusos;
@@ -620,11 +656,20 @@ function render() {
           : `<div class="note warn"><b>Trailer pode ser montado sem roteiro</b>, a montagem é criativa. Mas mande uma lista com os nomes (noivos, aniversariante, família) escritos do jeito certo e os momentos que não podem faltar. Nome errado por falta dessa lista conta como alteração.</div>`)
     : `<div class="note ok">Envie o roteiro junto com o material bruto. Com os nomes escritos do jeito certo e a ordem das cenas, o editor entrega exatamente o combinado, sem adivinhação.</div>`;
 
+  // gravação e entrega
+  const G = C.gravacao, lim = longo ? `até ${G.limiteGB.longo} GB de material bruto e até ${G.maxCamLongo} câmeras` : `até ${G.limiteGB.curto} GB de material bruto`;
+  $("#pr-4k").textContent = "+" + pct(G.k4); $("#pr-log").textContent = "+" + pct(G.log); $("#pr-v2").textContent = "+" + pct(G.versaoExtra);
+  $("#v2-t").textContent = radio("ent") === "vertical" ? "Quero também uma versão horizontal 16:9" : "Quero também uma versão vertical 9:16";
+  $("#grav-box").innerHTML = (radio("cor") === "log" ? `<div class="note warn"><b>LOG exige color grading: +${pct(G.log)}.</b> O arquivo é 10-bit, bem mais pesado para a máquina, e cada cena precisa ter a cor tratada. Se o material chegar em LOG sem você ter marcado aqui, o valor é ajustado.</div>` : "")
+    + `<div class="note info"><b>Limite deste tipo de vídeo: ${lim}.</b> Acima disso, o orçamento é feito à parte.</div>`;
+  $("#ent-box").innerHTML = `<div class="note info">Cada vídeo sai em <b>um formato só</b>. Pedir depois "manda também na horizontal" é retrabalho, não exportação: conta como versão extra (+${pct(G.versaoExtra)}).</div>`;
+
   // música
   const al = C.alteracoes, mus = radio("mus");
   $("#mus-box").innerHTML = mus === "editor"
     ? `<div class="note warn"><b>Escolha livre do editor.</b> Escolhendo essa opção você confia na trilha do editor: pedir troca de música depois é cobrado à parte (${pct(al.musica)} do valor do vídeo).</div>`
-    : mus === "cliente" ? `<div class="note info">Envie a música junto com o material bruto. Se quiser trocar a faixa depois da edição pronta, a troca é cobrada (${pct(al.musica)} do valor do vídeo), porque o corte é feito no ritmo da música.</div>` : "";
+    : mus === "cliente" ? `<div class="note info">Envie a música junto com o material bruto. <b>Os direitos de uso da música são responsabilidade sua</b>: se a plataforma bloquear ou silenciar o vídeo, a troca é cobrada. Trocar a faixa depois da edição pronta custa ${pct(al.musica)} do valor do vídeo, porque o corte é feito no ritmo da música.</div>`
+    : `<div class="note info">Vídeo sem música. Se depois quiser incluir uma música, conta como troca de música: ${pct(al.musica)} do valor do vídeo.</div>`;
 
   // edição no evento
   $("#local-box").innerHTML = !longo ? "" : R.presencial
@@ -665,24 +710,27 @@ function render() {
     (!isBiz(now) || now.getHours() < C.horario.inicio || now.getHours() >= C.horario.fim ? ` Você está pedindo fora desse horário: a confirmação sai a partir de ${fmtD(efetivo(now))}.` : "");
 
   // regras
-  $("#rules").innerHTML = [
+  $("#rules").innerHTML = `<p class="hint" style="margin:0 0 4px">Regras em vigor desde ${C.versaoRegras}.</p>` + [
+    ["Valor e escopo", "O valor do site é uma estimativa e só vale depois da confirmação do editor por escrito. Está incluso só o que foi marcado neste orçamento: qualquer item a mais é cobrado como extra ou sobe o nível do vídeo."],
     ["Disponibilidade", "O orçamento não reserva a vaga. A agenda é confirmada pelo editor, por ordem de chegada. Fora do horário comercial, a resposta vem no próximo dia útil."],
-    ["Material bruto", "Envie tudo de uma vez (Drive, WeTransfer), organizado e completo. O prazo começa quando o último arquivo chega. Se atrasar, o prazo é recalculado."],
-    ["Alterações inclusas", `${al.rodadas} rodadas de ajustes simples: trocar uma cena, corrigir legenda errada, ajustar um corte. Na edição no evento os ajustes são feitos só no local, antes da entrega; depois de entregue, não há alteração.`],
+    ["Material bruto", `Envie tudo de uma vez (Drive, WeTransfer), organizado e completo. O prazo começa quando o último arquivo chega; se atrasar, o prazo é recalculado. Limites: vídeo curto até ${C.gravacao.limiteGB.curto} GB; trailer e corporativo até ${C.gravacao.limiteGB.longo} GB e até ${C.gravacao.maxCamLongo} câmeras. Acima disso, orçamento à parte. Prazos em dias úteis, sem contar feriados nacionais.`],
+    ["Gravação", `Material em LOG (10-bit) exige color grading: +${pct(C.gravacao.log)}. Gravação em 4K: +${pct(C.gravacao.k4)}. Se o material chegar diferente do que foi marcado, o valor é ajustado.`],
+    ["Formato de entrega", `Cada vídeo é entregue em um formato só (vertical ou horizontal). Outro formato não é só exportar: legendas, enquadramento e motion são refeitos, e só a montagem é aproveitada. Versão extra: +${pct(C.gravacao.versaoExtra)}.`],
+    ["Alterações", `${al.rodadas} rodadas de ajustes simples, feitas só durante o preview (com marca d'água). Cada rodada é uma lista única, enviada de uma vez, com o minuto e o segundo de cada ajuste e o que muda (ex.: "0:42 trocar a imagem da fachada pela 03_equipe.jpg"). Até ${al.trocasPorRodada} trocas de cenas de apoio por rodada. Pedido com mais de ${al.reestruturaAcima} cenas trocadas é reestruturação. Depois do pagamento e da entrega do master, não há alteração. Na edição no evento os ajustes são feitos só no local, antes da entrega.`],
     ["Roteiro (vídeo curto)", "O roteiro é a referência do que deve ser entregue: ordem, falas, nomes e onde entram as imagens de apoio. Sem roteiro a edição tem adicional, e erros de nome ou de ordem contam como alteração."],
     ["Imagens de apoio", "Escolhidas e separadas pelo cliente, numa pasta só com o que vai entrar, nomeadas na ordem do roteiro, dentro do limite do nível. Pasta bruta para o editor garimpar não é aceita: o prazo começa quando chega a seleção."],
     ["Edição no evento: backup", "A cópia de segurança dos cartões e arquivos é do cliente. O editor copia só o que vai usar na edição e não é responsável por guardar, subir ou entregar o material bruto. Backup e upload são cobrados à parte."],
-    ["Multicâmera", `Áudio é obrigatório em todas as câmeras. Câmera sem áudio = sincronia manual pela imagem, cobrada à parte (+${pct(C.curto.semAudio)}), mesmo que o pedido tenha sido feito como "com áudio".`],
-    ["Troca de música", `Cobrada à parte: ${pct(al.musica)} do valor do vídeo. Se o editor escolheu a música, não existe troca gratuita.`],
+    ["Multicâmera", `Trailer e corporativo: até ${C.gravacao.maxCamLongo} câmeras e ${C.gravacao.limiteGB.longo} GB no total. Vídeo curto: áudio é obrigatório em todas as câmeras. Câmera sem áudio = sincronia manual pela imagem, cobrada à parte (+${pct(C.curto.semAudio)}), mesmo que o pedido tenha sido feito como "com áudio".`],
+    ["Música", `Trocar a música, ou incluir música num vídeo feito sem música, custa ${pct(al.musica)} do valor do vídeo. Se o editor escolheu a música, não existe troca gratuita. A música enviada pelo cliente é responsabilidade dele (direitos autorais): se a plataforma bloquear o vídeo, a troca é cobrada.`],
     ["Reestruturação", `Mudar a história, a ordem ou pedir um vídeo diferente do combinado é reestruturação: ${pct(al.reestruturacao)} do valor do vídeo.`],
-    ["Pagamento e entrega", "Você aprova por um preview com marca d'água. O arquivo final (master) sem marca só é enviado depois do pagamento total."],
+    ["Pagamento e entrega", `Você aprova por um preview em baixa resolução, com marca d'água grande no centro do vídeo. Depois das alterações e do pagamento total, o master limpo é entregue nas configurações combinadas, por um link do Drive que fica disponível por ${C.entrega.driveDias} dias corridos: baixe e guarde, o editor não hospeda vídeos. O material bruto é apagado ${C.entrega.brutoHoras}h depois da entrega. Arquivo de projeto não é entregue.`],
     ["Prioridade", `Prioridade e expresso exigem ${pct(C.sinalPrioridade)} do total pago antes: só assim a vaga na frente da fila é reservada. Se o material não chega no horário combinado, o vídeo volta para a fila normal e esse valor não é devolvido.`]
   ].map(([b, p]) => `<div class="rule"><b>${b}</b><p>${p}</p></div>`).join("");
 
   // resumo
   $("#linhas").innerHTML = R.linhas.map(([a, v]) => `<tr><td>${a}</td><td>${brl(v)}</td></tr>`).join("") + `<tr class="total"><td>Total estimado</td><td>${brl(R.total)}</td></tr>`;
   const musTxt = { cliente: "cliente envia", editor: "livre escolha do editor", sem: "sem música" }[mus];
-  $("#meta").innerHTML = `Música: ${musTxt} · ${R.presencial ? "Edição no evento · entrega no local" : R.fim ? "Entrega estimada: " + fmtD(R.fim) : "Informe quando envia o material"} · ${R.presencial ? "ajustes só no local, antes da entrega (sem alteração depois)" : al.rodadas + " rodadas de ajustes simples inclusas"}`;
+  $("#meta").innerHTML = `Música: ${musTxt} · ${R.presencial ? "Edição no evento · entrega no local" : R.fim ? "Entrega estimada: " + fmtD(R.fim) : "Informe quando envia o material"} · ${R.presencial ? "ajustes só no local, antes da entrega (sem alteração depois)" : al.rodadas + " rodadas de ajustes no preview"}`;
   $("#bar-tot").textContent = brl(R.total);
   $("#bar-lbl").textContent = longo ? "Projeto" : "Nível";
   $("#bar-lvl").textContent = longo ? C.longo[R.cat].nome : C.curto.niveis[R.nivel].nome;
@@ -716,7 +764,7 @@ function codigo(t) { let h = 2166136261; for (const ch of t + "|dm") { h ^= ch.c
 function estado() {
   return { v: 1, cat: radio("cat"), fmt: radio("fmt"), cam: radio("cam"), aud: radio("aud"), durC: +$("#durC").value,
     lvl: S.picked, feats: $$('input[name="feat"]:checked').map(i => i.value), durL: +$("#durL").value, sub: radio("sub"),
-    local: radio("local"), rot: radio("rot"), mus: radio("mus"), tier: radio("tier"), receb: $("#receb").value,
+    local: radio("local"), rot: radio("rot"), res: radio("res"), cor: radio("cor"), ent: radio("ent"), v2: $("#v2").checked, regras: C.versaoRegras, mus: radio("mus"), tier: radio("tier"), receb: $("#receb").value,
     nome: $("#nome").value.trim(), qty: S.qty, img: S.img, motion: S.motion, motionPro: S.motionPro, ia: S.ia,
     total: Math.round(window._R.total), em: new Date().toISOString() };
 }
@@ -724,7 +772,7 @@ const setRadio = (n, v) => { const e = v && document.querySelector(`input[name="
 function restaurar(t) {
   const o = b64d(t);
   setRadio("cat", o.cat); render();
-  ["fmt", "cam", "aud", "rot", "mus", "local", "sub"].forEach(n => setRadio(n, o[n]));
+  ["fmt", "cam", "aud", "rot", "mus", "local", "sub", "res", "cor", "ent"].forEach(n => setRadio(n, o[n])); $("#v2").checked = !!o.v2;
   $("#durC").value = o.durC; $("#durL").value = o.durL; S.picked = o.lvl || 1;
   $$('input[name="feat"]').forEach(i => i.checked = (o.feats || []).includes(i.value));
   render(); setRadio("tier", o.tier);
@@ -732,7 +780,7 @@ function restaurar(t) {
   $("#receb").value = o.receb || ""; $("#nome").value = o.nome || ""; $("#aceite").checked = true;
   render(); render();
   const agora = Math.round(window._R.total), ok = agora === o.total;
-  $("#verif").innerHTML = `<div class="note ${ok ? "ok" : "bad"}" style="margin-top:24px"><b>Conferência do orçamento ${codigo(t)}</b> · ${o.nome || "sem nome"} · emitido em ${new Date(o.em).toLocaleString("pt-BR")}<br>
+  $("#verif").innerHTML = `<div class="note ${ok ? "ok" : "bad"}" style="margin-top:24px"><b>Conferência do orçamento ${codigo(t)}</b> · ${o.nome || "sem nome"} · emitido em ${new Date(o.em).toLocaleString("pt-BR")} · regras de ${o.regras || "?"}${o.regras && o.regras !== C.versaoRegras ? ` (hoje: ${C.versaoRegras})` : ""}<br>
     Total no orçamento: <b>${brl(o.total)}</b> · Total recalculado agora: <b>${brl(agora)}</b>${ok ? " ✓ confere" : " ✗ diferente (preço mudou depois ou o orçamento foi alterado)"}<br>
     <small>Compare o código acima com o do PDF que o cliente mandou. Se o código ou o total do PDF for diferente, o PDF foi mexido.</small></div>`;
 }
@@ -762,9 +810,11 @@ function gerarPDF() {
     : `${C.curto.niveis[R.nivel].nome} - ${({ talking: "Talking head", depoimento: "Depoimento", resumo: "Resumo" })[radio("fmt")]} - ${mmss(+$("#durC").value)}${cams() > 1 ? ` - ${cams() === 3 ? "3+" : 2} câmeras ${semAudio() ? "(sem áudio)" : "(com áudio)"}` : ""}`;
   titulo("Projeto");
   [["Vídeo", tipo], ["Quantidade", String(S.qty)],
+   ["Gravação", `${radio("res") === "4k" ? "4K" : "Full HD"} - ${radio("cor") === "log" ? "LOG 10-bit (com color grading)" : "cor normal"}`],
+   ["Entrega", `${radio("ent") === "vertical" ? "Vertical 9:16" : "Horizontal 16:9"}${$("#v2").checked ? (radio("ent") === "vertical" ? " + versão horizontal 16:9" : " + versão vertical 9:16") : ""}. Master por link do Drive (${C.entrega.driveDias} dias)`],
    ...(R.longo ? [] : [["Roteiro", radio("rot") === "nao" ? "Cliente não tem roteiro" : "Cliente envia o roteiro"]]),
    ["Música", { cliente: "Cliente envia a música", editor: "Livre escolha do editor (troca cobrada)", sem: "Sem música" }[radio("mus")]],
-   ["Alterações", R.presencial ? "Ajustes só no local, antes da entrega. Depois de entregue, sem alteração." : `${C.alteracoes.rodadas} rodadas de ajustes simples`]]
+   ["Alterações", R.presencial ? "Ajustes só no local, antes da entrega. Depois de entregue, sem alteração." : `${C.alteracoes.rodadas} rodadas de ajustes simples, só durante o preview`]]
    .forEach(([k, v]) => { novaPag(6); txt(k, M, 9.5, "bold", [90, 90, 98]); const ls = doc.splitTextToSize(pdfTxt(v), W - 2 * M - 34); doc.setFont("helvetica", "normal"); doc.setTextColor(30, 30, 34); doc.text(ls, M + 34, y); y += ls.length * 4.3 + 1.6; });
 
   // valores
@@ -787,7 +837,7 @@ function gerarPDF() {
   para("O prazo conta a partir da chegada do material completo. Disponibilidade a confirmar pelo editor.", 8.5, [110, 110, 118]);
 
   // regras
-  titulo("Regras aceitas pelo cliente");
+  titulo(`Regras aceitas pelo cliente (versão de ${C.versaoRegras})`);
   $$("#rules .rule").forEach(r => { const b = r.querySelector("b").textContent, p = r.querySelector("p").textContent; const ls = doc.splitTextToSize(pdfTxt(p), W - 2 * M - 4); novaPag(ls.length * 3.8 + 6); txt(b, M, 9, "bold", [50, 50, 56]); y += 4; doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(80, 80, 88); doc.text(ls, M + 4, y); y += ls.length * 3.7 + 2.2; });
   y += 2; para(`${$("#nome").value.trim()} declarou: "Li e concordo com as regras acima."`, 9, [30, 30, 34]);
 
@@ -795,7 +845,7 @@ function gerarPDF() {
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(140, 140, 150);
-    doc.text(pdfTxt(`Valor estimado, válido após confirmação do editor. Código de conferência: ${cod} - página ${i}/${n}`), M, 290);
+    doc.text(pdfTxt(`Valor estimado, válido após confirmação do editor. Código de conferência: ${cod} - regras de ${C.versaoRegras} - página ${i}/${n}`), M, 290);
     doc.textWithLink("Conferir este orçamento", W - M - 32, 290, { url: link });
   }
   return { doc, cod, nome: `Orcamento-${cod}.pdf` };
