@@ -135,6 +135,7 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 10px;border-top:1px solid
 </header>
 
 <main class="wrap">
+<div id="verif"></div>
 
 <!-- 1. TIPO -->
 <section class="step" id="s-tipo">
@@ -304,8 +305,10 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 10px;border-top:1px solid
   <div class="summary">
     <table id="linhas"></table>
     <div class="meta" id="meta"></div>
-    <label class="field"><span>Seu nome</span><input type="text" id="nome" placeholder="Como devo te chamar?"></label>
-    <button class="btn" id="enviar" disabled>Enviar orçamento pelo WhatsApp</button>
+    <label class="field"><span>Seu nome (sai no PDF)</span><input type="text" id="nome" placeholder="Nome completo ou da empresa"></label>
+    <button class="btn" id="enviar" disabled>Gerar PDF do orçamento</button>
+    <div id="enviar-hint" class="hint" style="margin:8px 0 0;text-align:center"></div>
+    <div id="pdf-box"></div>
     <div class="note info" style="margin-top:12px"><b>Disponibilidade a confirmar.</b> O editor trabalha numa ilha de edição com outros projetos na fila, ele não fica parado esperando. Seu pedido é confirmado pela ordem de chegada e pela agenda. Paciência, você recebe a resposta em horário comercial.</div>
   </div>
 </section>
@@ -318,6 +321,7 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 10px;border-top:1px solid
   <div class="lvl"><small id="bar-lbl">Nível</small><b id="bar-lvl">—</b><br><a href="#s-resumo">ver resumo ↓</a></div>
 </div></div>
 
+<script src="jspdf.umd.min.js"></script>
 <script>
 /* =====================================================================
    CONFIGURAÇÃO — mude os preços, prazos e regras só aqui.
@@ -378,7 +382,9 @@ const C = {
     ]
   },
 
-  alteracoes: { rodadas: 2, musica: 0.30, reestruturacao: 0.60 }
+  alteracoes: { rodadas: 2, musica: 0.30, reestruturacao: 0.60 },
+  sinalPrioridade: 0.50,      // prioridade/expresso: % do total pago ANTES para reservar a vaga
+  pdfSenha: "dm-orc-2026"     // senha de dono do PDF (impede edição/cópia nos leitores de PDF)
 };
 
 /* ===================================================================== */
@@ -630,7 +636,8 @@ function render() {
 
   // prazo
   const t = R.tier;
-  $("#tier-box").innerHTML = R.presencial ? `<div class="note info">Na edição no evento não existe fila: a entrega é no próprio evento, no horário combinado com o editor.</div>` : t.taxa ? `<div class="note warn"><b>Vídeos com prioridade são cobrados com +${pct(t.taxa)} sobre o valor da edição.</b> Para entregar antes, o editor passa o seu vídeo na frente de outro cliente que já estava na fila. Por isso precisa valer a pena para os dois.</div>` : "";
+  $("#tier-box").innerHTML = R.presencial ? `<div class="note info">Na edição no evento não existe fila: a entrega é no próprio evento, no horário combinado com o editor.</div>` : t.taxa ? `<div class="note warn"><b>Vídeos com prioridade são cobrados com +${pct(t.taxa)} sobre o valor da edição.</b> Para entregar antes, o editor passa o seu vídeo na frente de outro cliente que já estava na fila. Por isso precisa valer a pena para os dois.</div>
+    <div class="note bad"><b>Prioridade só com ${pct(C.sinalPrioridade)} pago antes: ${brl(R.total * C.sinalPrioridade)}.</b> A vaga na frente da fila só é reservada quando esse pagamento cai. Sem o pagamento, o vídeo entra na fila normal.</div>` : "";
 
   const rv = $("#receb").value; let pb = "";
   if (rv) {
@@ -669,7 +676,7 @@ function render() {
     ["Troca de música", `Cobrada à parte: ${pct(al.musica)} do valor do vídeo. Se o editor escolheu a música, não existe troca gratuita.`],
     ["Reestruturação", `Mudar a história, a ordem ou pedir um vídeo diferente do combinado é reestruturação: ${pct(al.reestruturacao)} do valor do vídeo.`],
     ["Pagamento e entrega", "Você aprova por um preview com marca d'água. O arquivo final (master) sem marca só é enviado depois do pagamento total."],
-    ["Prioridade", "A taxa de prioridade reserva a vaga na frente da fila. Se o material não chega no horário combinado, o vídeo volta para a fila normal e a taxa não é devolvida."]
+    ["Prioridade", `Prioridade e expresso exigem ${pct(C.sinalPrioridade)} do total pago antes: só assim a vaga na frente da fila é reservada. Se o material não chega no horário combinado, o vídeo volta para a fila normal e esse valor não é devolvido.`]
   ].map(([b, p]) => `<div class="rule"><b>${b}</b><p>${p}</p></div>`).join("");
 
   // resumo
@@ -679,8 +686,9 @@ function render() {
   $("#bar-tot").textContent = brl(R.total);
   $("#bar-lbl").textContent = longo ? "Projeto" : "Nível";
   $("#bar-lvl").textContent = longo ? C.longo[R.cat].nome : C.curto.niveis[R.nivel].nome;
-  $("#enviar").disabled = !$("#aceite").checked || !R.prazoOk || !$("#receb").value;
-  $("#enviar").textContent = C.whatsapp ? "Enviar orçamento pelo WhatsApp" : "Copiar resumo do orçamento";
+  const falta = !$("#receb").value ? "Informe a data do material (etapa de prazo)." : !R.prazoOk ? "Corrija o prazo lá em cima." : !$("#aceite").checked ? "Marque \"Li e concordo com as regras\"." : !$("#nome").value.trim() ? "Escreva seu nome para gerar o PDF." : "";
+  $("#enviar").disabled = !!falta;
+  $("#enviar-hint").textContent = falta;
   window._R = R;
 }
 
@@ -701,23 +709,124 @@ function mensagem() {
   ].join("\n");
 }
 
+/* ---------- código do orçamento (estado → link de conferência) ---------- */
+const b64e = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64d = t => JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, "+").replace(/_/g, "/")))));
+function codigo(t) { let h = 2166136261; for (const ch of t + "|dm") { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return "ORC-" + (h >>> 0).toString(36).toUpperCase().padStart(6, "0").slice(-6); }
+function estado() {
+  return { v: 1, cat: radio("cat"), fmt: radio("fmt"), cam: radio("cam"), aud: radio("aud"), durC: +$("#durC").value,
+    lvl: S.picked, feats: $$('input[name="feat"]:checked').map(i => i.value), durL: +$("#durL").value, sub: radio("sub"),
+    local: radio("local"), rot: radio("rot"), mus: radio("mus"), tier: radio("tier"), receb: $("#receb").value,
+    nome: $("#nome").value.trim(), qty: S.qty, img: S.img, motion: S.motion, motionPro: S.motionPro, ia: S.ia,
+    total: Math.round(window._R.total), em: new Date().toISOString() };
+}
+const setRadio = (n, v) => { const e = v && document.querySelector(`input[name="${n}"][value="${v}"]`); if (e) e.checked = true; };
+function restaurar(t) {
+  const o = b64d(t);
+  setRadio("cat", o.cat); render();
+  ["fmt", "cam", "aud", "rot", "mus", "local", "sub"].forEach(n => setRadio(n, o[n]));
+  $("#durC").value = o.durC; $("#durL").value = o.durL; S.picked = o.lvl || 1;
+  $$('input[name="feat"]').forEach(i => i.checked = (o.feats || []).includes(i.value));
+  render(); setRadio("tier", o.tier);
+  Object.assign(S, { qty: o.qty, img: o.img, motion: o.motion, motionPro: o.motionPro, ia: o.ia });
+  $("#receb").value = o.receb || ""; $("#nome").value = o.nome || ""; $("#aceite").checked = true;
+  render(); render();
+  const agora = Math.round(window._R.total), ok = agora === o.total;
+  $("#verif").innerHTML = `<div class="note ${ok ? "ok" : "bad"}" style="margin-top:24px"><b>Conferência do orçamento ${codigo(t)}</b> · ${o.nome || "sem nome"} · emitido em ${new Date(o.em).toLocaleString("pt-BR")}<br>
+    Total no orçamento: <b>${brl(o.total)}</b> · Total recalculado agora: <b>${brl(agora)}</b>${ok ? " ✓ confere" : " ✗ diferente (preço mudou depois ou o orçamento foi alterado)"}<br>
+    <small>Compare o código acima com o do PDF que o cliente mandou. Se o código ou o total do PDF for diferente, o PDF foi mexido.</small></div>`;
+}
+
+/* ---------- PDF ---------- */
+const pdfTxt = t => String(t).replace(/[—–−]/g, "-").replace(/→/g, "->").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, "...").replace(/[♪✓✗]/g, "").replace(/\u00a0/g, " ");
+function gerarPDF() {
+  const R = window._R, t = b64e(estado()), cod = codigo(t), link = location.origin + location.pathname + "#o=" + t;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4", encryption: { userPassword: "", ownerPassword: C.pdfSenha, userPermissions: ["print"] } });
+  const W = 210, M = 18; let y = 0;
+  const novaPag = h => { if (y + h > 280) { doc.addPage(); y = 20; } };
+  const txt = (s, x, size = 10, style = "normal", color = [30, 30, 34], opt) => { doc.setFont("helvetica", style); doc.setFontSize(size); doc.setTextColor(...color); doc.text(pdfTxt(s), x, y, opt); };
+  const para = (s, size = 9.5, color = [60, 60, 66], w = W - 2 * M) => { doc.setFont("helvetica", "normal"); doc.setFontSize(size); doc.setTextColor(...color); const ls = doc.splitTextToSize(pdfTxt(s), w); novaPag(ls.length * size * .42 + 2); doc.text(ls, M, y); y += ls.length * size * .42 + 1.5; };
+  const titulo = s => { y += 4; novaPag(10); txt(s.toUpperCase(), M, 9, "bold", [168, 120, 30]); y += 2; doc.setDrawColor(225, 225, 230); doc.line(M, y, W - M, y); y += 5; };
+
+  // cabeçalho
+  doc.setFillColor(13, 13, 15); doc.rect(0, 0, W, 36, "F");
+  y = 14; txt(C.marca.toUpperCase(), M, 8.5, "bold", [232, 176, 75]);
+  y = 25; txt("Orçamento de edição de vídeo", M, 18, "bold", [240, 240, 245]);
+  y = 14; txt(cod, W - M, 11, "bold", [243, 208, 143], { align: "right" });
+  y = 20; txt("Emitido em " + new Date().toLocaleString("pt-BR"), W - M, 8, "normal", [170, 170, 180], { align: "right" });
+  y = 48; txt("Cliente: " + $("#nome").value.trim(), M, 11, "bold"); y += 4;
+
+  // projeto
+  const tipo = R.longo ? `${C.longo[R.cat].nome} (${radio("sub")}) - ${$("#durL").value} min - ${R.presencial ? "edição no evento" : "edição na ilha do editor"}`
+    : `${C.curto.niveis[R.nivel].nome} - ${({ talking: "Talking head", depoimento: "Depoimento", resumo: "Resumo" })[radio("fmt")]} - ${mmss(+$("#durC").value)}${cams() > 1 ? ` - ${cams() === 3 ? "3+" : 2} câmeras ${semAudio() ? "(sem áudio)" : "(com áudio)"}` : ""}`;
+  titulo("Projeto");
+  [["Vídeo", tipo], ["Quantidade", String(S.qty)],
+   ...(R.longo ? [] : [["Roteiro", radio("rot") === "nao" ? "Cliente não tem roteiro" : "Cliente envia o roteiro"]]),
+   ["Música", { cliente: "Cliente envia a música", editor: "Livre escolha do editor (troca cobrada)", sem: "Sem música" }[radio("mus")]],
+   ["Alterações", R.presencial ? "Ajustes só no local, antes da entrega. Depois de entregue, sem alteração." : `${C.alteracoes.rodadas} rodadas de ajustes simples`]]
+   .forEach(([k, v]) => { novaPag(6); txt(k, M, 9.5, "bold", [90, 90, 98]); const ls = doc.splitTextToSize(pdfTxt(v), W - 2 * M - 34); doc.setFont("helvetica", "normal"); doc.setTextColor(30, 30, 34); doc.text(ls, M + 34, y); y += ls.length * 4.3 + 1.6; });
+
+  // valores
+  titulo("Valores");
+  R.linhas.forEach(([a, v]) => { const ls = doc.splitTextToSize(pdfTxt(a), W - 2 * M - 34); novaPag(ls.length * 4.3 + 2); doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(40, 40, 46); doc.text(ls, M, y); txt(brl(v), W - M, 9.5, "normal", [40, 40, 46], { align: "right" }); y += ls.length * 4.3 + 1.8; });
+  y += 2; doc.setDrawColor(30, 30, 34); doc.line(M, y, W - M, y); y += 7;
+  txt("Total estimado", M, 13, "bold"); txt(brl(R.total), W - M, 13, "bold", [30, 30, 34], { align: "right" }); y += 6;
+  if (R.tier.taxa && !R.presencial) {
+    novaPag(16); doc.setFillColor(253, 240, 236); doc.setDrawColor(229, 120, 100); doc.roundedRect(M, y, W - 2 * M, 13, 2, 2, "FD"); y += 5.5;
+    txt(`Prioridade: ${pct(C.sinalPrioridade)} do total (${brl(R.total * C.sinalPrioridade)}) pago ANTES para reservar a vaga.`, M + 4, 9.5, "bold", [150, 50, 35]); y += 4.5;
+    txt("Sem esse pagamento o vídeo entra na fila normal.", M + 4, 8.5, "normal", [150, 50, 35]); y += 7;
+  }
+
+  // prazo
+  titulo("Prazo");
+  [["Prazo", R.presencial ? "Edição no evento" : R.tier.nome],
+   [R.presencial ? "Evento" : "Material chega", R.ini ? fmtD(R.ini) : "-"],
+   ["Entrega", R.presencial ? "No próprio evento" : (R.fim ? fmtD(R.fim) + " (estimada, sujeita à agenda)" : "-")]]
+   .forEach(([k, v]) => { novaPag(6); txt(k, M, 9.5, "bold", [90, 90, 98]); txt(v, M + 34, 9.5); y += 5.6; });
+  para("O prazo conta a partir da chegada do material completo. Disponibilidade a confirmar pelo editor.", 8.5, [110, 110, 118]);
+
+  // regras
+  titulo("Regras aceitas pelo cliente");
+  $$("#rules .rule").forEach(r => { const b = r.querySelector("b").textContent, p = r.querySelector("p").textContent; const ls = doc.splitTextToSize(pdfTxt(p), W - 2 * M - 4); novaPag(ls.length * 3.8 + 6); txt(b, M, 9, "bold", [50, 50, 56]); y += 4; doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(80, 80, 88); doc.text(ls, M + 4, y); y += ls.length * 3.7 + 2.2; });
+  y += 2; para(`${$("#nome").value.trim()} declarou: "Li e concordo com as regras acima."`, 9, [30, 30, 34]);
+
+  // rodapé de conferência em todas as páginas
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(140, 140, 150);
+    doc.text(pdfTxt(`Valor estimado, válido após confirmação do editor. Código de conferência: ${cod} - página ${i}/${n}`), M, 290);
+    doc.textWithLink("Conferir este orçamento", W - M - 32, 290, { url: link });
+  }
+  return { doc, cod, nome: `Orcamento-${cod}.pdf` };
+}
+
 /* ---------- eventos ---------- */
 document.addEventListener("change", e => {
   if (e.target.name === "lvl") S.picked = +e.target.value;
   if (e.target.name === "cat") { S.qty = 1; }
   render();
 });
-document.addEventListener("input", e => { if (e.target.type === "range" || e.target.type === "datetime-local") render(); });
+document.addEventListener("input", e => { if (e.target.type === "range" || e.target.type === "datetime-local" || e.target.id === "nome") render(); });
 $("#enviar").addEventListener("click", async () => {
-  const txt = mensagem();
-  if (C.whatsapp) window.open(`https://wa.me/${C.whatsapp}?text=${encodeURIComponent(txt)}`, "_blank");
-  else { try { await navigator.clipboard.writeText(txt); $("#enviar").textContent = "Resumo copiado ✓"; } catch { alert(txt); } }
+  if (!window.jspdf) { alert("Não foi possível gerar o PDF agora. Recarregue a página e tente de novo."); return; }
+  const { doc, cod, nome } = gerarPDF();
+  const blob = doc.output("blob"), file = new File([blob], nome, { type: "application/pdf" });
+  const zap = `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(`Olá! Sou ${$("#nome").value.trim()}. Segue meu orçamento em PDF (código ${cod}).`)}`;
+  let compartilhou = false;
+  if (navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    try { await navigator.share({ files: [file], title: "Orçamento " + cod }); compartilhou = true; } catch (e) {}
+  }
+  if (!compartilhou) doc.save(nome);
+  $("#pdf-box").innerHTML = `<div class="note ok" style="margin-top:14px"><b>PDF gerado: ${nome}</b><br>${compartilhou ? "Escolha o WhatsApp e envie para o editor." : "O arquivo foi baixado. Agora abra a conversa com o editor e anexe o PDF."}</div>
+    <a class="btn" style="background:#25d366;color:#06200f" href="${zap}" target="_blank" rel="noopener">Abrir conversa no WhatsApp do editor</a>`;
 });
 
 /* troca de frase das legendas de exemplo */
 let fr = 0;
 const trocaFrase = () => { document.querySelectorAll(".cap").forEach(c => { const sp = [...c.children].filter(x => x.tagName === "SPAN" && !x.classList.contains("fixo")); sp.forEach((x, i) => x.classList.toggle("on", i === fr % sp.length)); }); fr++; };
 trocaFrase(); setInterval(trocaFrase, 2000);
+if (location.hash.startsWith("#o=")) { try { restaurar(location.hash.slice(3)); } catch (e) { $("#verif").innerHTML = `<div class="note bad" style="margin-top:24px">Código de orçamento inválido.</div>`; } }
 /* contador do exemplo de motion (sincronizado com a animação de 4s) */
 (function () {
   const el = document.querySelector(".count"); if (!el) return;
