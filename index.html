@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orçamento de Edição de Vídeo</title>
+<meta name="description" content="Monte o orçamento da edição do seu vídeo: nível, prazo, prioridade e entrega. Valor na hora.">
+<meta property="og:title" content="Orçamento de edição de vídeo">
+<meta property="og:description" content="Escolha o que seu vídeo precisa e veja o valor e o prazo na hora.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0d0d0f">
+<style>
+:root{--bg:#0d0d0f;--card:#16161a;--card2:#1b1b20;--line:#26262c;--text:#ececf1;--mute:#9a9aa6;--acc:#e8b04b;--acc2:#f3d08f}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding-bottom:120px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:780px;margin:0 auto;padding:0 20px}
+header{padding:64px 0 28px}
+.kicker{color:var(--acc);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:10px 0 12px;letter-spacing:-.02em}
+.lead{color:var(--mute);margin:0;max-width:600px}
+section.step{border-top:1px solid var(--line);padding:38px 0}
+.step h2{font-size:21px;margin:0 0 4px;display:flex;gap:12px;align-items:baseline;letter-spacing:-.01em}
+.num{color:var(--acc);font-variant-numeric:tabular-nums;font-size:14px;font-weight:700}
+.hint{color:var(--mute);font-size:14.5px;margin:0 0 18px}
+h3{font-size:15px;margin:26px 0 10px;color:var(--acc2);font-weight:600}
+.opts{display:grid;gap:10px}
+.cols{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.opt{position:relative;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 46px;cursor:pointer;transition:border-color .15s,background .15s}
+.opt>input{position:absolute;left:16px;top:17px;accent-color:var(--acc);width:18px;height:18px;margin:0}
+.opt:hover{border-color:#3b3b44}
+.opt:has(input:checked){border-color:var(--acc);background:#1e1a12}
+.opt:has(input:disabled){opacity:.45;cursor:not-allowed}
+.opt.fixed{cursor:default;border-style:dashed;background:#141a16;border-color:#2c4a36}
+.opt.fixed .chk{position:absolute;left:15px;top:15px;width:20px;height:20px;border-radius:5px;background:#5cc28a;color:#0d1a12;font-weight:900;font-size:13px;display:grid;place-items:center}
+.badge.inc{background:#1f3a2a;color:#8fdcae}
+.opt b{display:block;font-weight:600}
+.opt small{display:block;color:var(--mute);font-size:13.5px;margin-top:3px}
+.opt .pr{float:right;color:var(--acc2);font-weight:600;font-size:14px;margin-left:10px}
+.opt ul{margin:8px 0 0;padding-left:18px;color:#c9c9d2;font-size:13.5px}
+.opt ul li{margin:2px 0}
+.badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:99px;margin-left:6px;vertical-align:2px;background:#2a2a31;color:var(--mute)}
+.badge.l2{background:#1f2a35;color:#8fc1ee}
+.badge.l3{background:#33223a;color:#d9a3ee}
+.badge.you{background:var(--acc);color:#1a1405}
+.note{border-radius:10px;padding:12px 14px;font-size:14px;margin-top:14px;border:1px solid}
+.note b{font-weight:700}
+.note ul{margin:6px 0 0;padding-left:18px}
+.note.info{background:#13161b;border-color:#263040;color:#b9c6d6}
+.note.warn{background:#1d1811;border-color:#4a3a1c;color:#f0d49a}
+.note.bad{background:#201312;border-color:#5a2a25;color:#f3b0a8}
+.note.ok{background:#111a15;border-color:#24432f;color:#a9dcbc}
+.slider{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.slider .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.slider .val{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.slider .sub{color:var(--mute);font-size:13.5px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.scale{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:2px}
+.counter{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;gap:14px;margin-bottom:10px}
+.counter b{display:block;font-weight:600}
+.counter small{display:block;color:var(--mute);font-size:13px}
+.stepper{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.stepper button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:18px;cursor:pointer}
+.stepper button:hover{border-color:var(--acc)}
+.stepper span{min-width:28px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.field{display:block;margin-top:12px}
+.field span{display:block;font-size:13.5px;color:var(--mute);margin-bottom:5px}
+.field input{width:100%;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px 14px;font:inherit;color-scheme:dark}
+.field input:focus{outline:none;border-color:var(--acc)}
+.deliv{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.deliv div small{display:block;color:var(--mute);font-size:12.5px;text-transform:uppercase;letter-spacing:.08em}
+.deliv div b{font-size:17px}
+.rules{display:grid;gap:10px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.rule b{display:block;margin-bottom:3px}
+.rule p{margin:0;color:#c3c3cc;font-size:14.5px}
+.summary{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.summary table{width:100%;border-collapse:collapse;font-size:14.5px}
+.summary td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.summary td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:12px}
+.summary tr.total td{border:0;padding-top:14px;font-size:22px;font-weight:800}
+.summary .meta{color:var(--mute);font-size:13.5px;margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:15px 18px;border-radius:12px;border:0;background:var(--acc);color:#1a1405;font:inherit;font-weight:800;font-size:16px;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(13,13,15,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:5}
+.bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 20px}
+.bar small{display:block;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.bar .tot{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.bar .lvl{text-align:right}
+.bar .lvl b{font-size:15px}
+.bar a{color:var(--acc);font-size:13px}
+.hidden{display:none!important}
+footer{color:var(--mute);font-size:13px;padding:30px 0 10px;border-top:1px solid var(--line)}
+@media (max-width:560px){.deliv{grid-template-columns:1fr}.bar .tot{font-size:21px}}
+
+/* exemplos visuais */
+.demos{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:4px 0 6px}
+@media (max-width:640px){.demos{grid-template-columns:repeat(2,1fr)}}
+.demo{margin:0}
+.demo figcaption{font-size:13px;margin-top:8px;line-height:1.3}
+.demo figcaption small{display:block;color:var(--mute);font-size:12px}
+.phone{position:relative;aspect-ratio:9/16;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(circle at 50% 32%,#454b56,#1a1c21 72%)}
+.pessoa{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:74%;height:64%}
+.pessoa::before{content:"";position:absolute;left:50%;top:0;width:40%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:#6a707c}
+.pessoa::after{content:"";position:absolute;left:0;right:0;bottom:0;height:56%;border-radius:48% 48% 0 0;background:#565c67}
+.cap{position:absolute;left:6%;right:6%;bottom:24%;height:3.2em;text-align:center;font-weight:800;font-size:clamp(10px,1.6vw,13px);line-height:1.15;color:#fff;text-transform:uppercase;text-shadow:0 2px 3px #000,0 0 2px #000}
+.cap>span{position:absolute;left:0;right:0;bottom:0;opacity:0}
+.cap>span.on{opacity:1}
+.hl{color:#ffd23f;font-size:1.2em}
+.cap .w{display:inline-block;opacity:0;animation:pop 3.2s infinite;animation-delay:calc(var(--i)*.28s)}
+.cap .w.box{background:#ffd23f;color:#111;text-shadow:none;padding:0 4px;border-radius:3px}
+@keyframes pop{0%{opacity:0;transform:scale(.4) translateY(6px)}7%{opacity:1;transform:scale(1.18)}12%{transform:scale(1)}82%{opacity:1}92%,100%{opacity:0}}
+.sfx{position:absolute;right:9%;bottom:40%;font-size:10px;font-weight:800;color:#8fc1ee;opacity:0;animation:sfx 3.2s infinite;animation-delay:.84s}
+@keyframes sfx{0%{opacity:0;transform:scale(.6)}6%{opacity:1;transform:scale(1.1)}20%{opacity:0}100%{opacity:0}}
+.lt{position:absolute;left:7%;bottom:16%;animation:lt 4s infinite}
+.lt b{display:block;background:var(--acc);color:#16120a;font-size:clamp(9px,1.4vw,11.5px);padding:3px 7px;font-weight:800}
+.lt i{display:block;background:#111;color:#ddd;font-style:normal;font-size:clamp(8px,1.2vw,10px);padding:2px 7px;width:max-content}
+@keyframes lt{0%{transform:translateX(-130%)}10%,82%{transform:none}92%,100%{transform:translateX(-130%)}}
+.stat{position:absolute;right:7%;top:8%;background:rgba(10,10,12,.82);border:1px solid #333;border-radius:8px;padding:5px 8px;text-align:center;animation:st 4s infinite}
+.stat b{display:block;font-size:clamp(14px,2.2vw,19px);color:var(--acc2);font-variant-numeric:tabular-nums}
+.stat small{font-size:8.5px;color:#aaa;text-transform:uppercase;letter-spacing:.05em}
+@keyframes st{0%,8%{opacity:0;transform:scale(.7)}16%,82%{opacity:1;transform:none}92%,100%{opacity:0}}
+.cap>span.on .hl{display:inline-block;animation:punch .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes punch{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.cap>span.on{animation:entra .18s ease-out}
+@keyframes entra{0%{transform:translateY(4px)}100%{transform:none}}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <div class="kicker" id="marca"></div>
+  <h1>Monte o orçamento do seu vídeo</h1>
+  <p class="lead">Escolha o que o seu vídeo precisa, descendo a página. O valor e o prazo mudam na hora. No fim, envie o resumo e o editor confirma a disponibilidade.</p>
+</header>
+
+<main class="wrap">
+
+<!-- 1. TIPO -->
+<section class="step" id="s-tipo">
+  <h2><span class="num">01</span>Que tipo de vídeo é?</h2>
+  <p class="hint">Vídeos de 15 segundos a 1:30 são cobrados por nível. Acima disso, por entrega.</p>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="cat" value="curto" checked><b>Vídeo curto · 15s a 1:30</b><small>Reels, talking head, depoimento ou resumo feito com imagens avulsas.</small></label>
+    <label class="opt"><input type="radio" name="cat" value="trailer"><b>Trailer · after movie · resumo de evento</b><small>Casamento, 15 anos, after movie de festa ou show. Montagem no tempo de uma música.</small></label>
+    <label class="opt"><input type="radio" name="cat" value="corporativo"><b>Corporativo</b><small>Institucional, evento corporativo, vídeo de depoimentos da empresa.</small></label>
+  </div>
+</section>
+
+<!-- 2. CURTO: formato + duração -->
+<section class="step" data-cat="curto">
+  <h2><span class="num">02</span>Como é o seu vídeo?</h2>
+  <p class="hint">Isso ajuda o editor a entender o trabalho de montagem.</p>
+  <div class="opts cols">
+    <label class="opt"><input type="radio" name="fmt" value="talking" checked><b>Talking head</b><small>Uma pessoa falando para a câmera.</small></label>
+    <label class="opt"><input type="radio" name="fmt" value="depoimento"><b>Depoimento</b><small>Entrevista ou relato, costuma ser mais longo.</small></label>
+    <label class="opt"><input type="radio" name="fmt" value="resumo"><b>Resumo</b><small>Imagens e vídeos avulsos que viram um vídeo.</small><span class="pr" id="pr-resumo"></span></label>
+  </div>
+  <div id="cams-wrap">
+    <h3>Quantas câmeras foram usadas na gravação?</h3>
+    <div class="opts cols">
+      <label class="opt"><input type="radio" name="cam" value="1" checked><b>1 câmera</b><small>Um ângulo só.</small></label>
+      <label class="opt"><input type="radio" name="cam" value="2"><b>2 câmeras</b><small>Ângulo aberto e fechado, por exemplo.</small><span class="pr" id="pr-cam2"></span></label>
+      <label class="opt"><input type="radio" name="cam" value="3"><b>3 câmeras ou mais</b><small>Vários ângulos para alternar.</small><span class="pr" id="pr-cam3"></span></label>
+    </div>
+    <div id="cam-box"></div>
+    <div id="audio-wrap" class="hidden">
+      <h3>Todas as câmeras gravaram áudio?</h3>
+      <div class="opts cols">
+        <label class="opt"><input type="radio" name="aud" value="sim" checked><b>Sim, todas têm áudio</b><small>Cada câmera gravou o som (mesmo que baixo) ou tem microfone.</small></label>
+        <label class="opt"><input type="radio" name="aud" value="nao"><b>Não, alguma está sem áudio</b><small>Sincronia feita no olho, pela boca e pelos movimentos.</small><span class="pr" id="pr-semaudio"></span></label>
+      </div>
+      <div id="aud-box"></div>
+    </div>
+  </div>
+  <h3>Duração final do vídeo</h3>
+  <div class="slider">
+    <div class="top"><span class="val" id="durC-val">0:30</span><span class="sub" id="durC-sub"></span></div>
+    <input type="range" id="durC" min="15" max="90" step="5" value="30">
+    <div class="scale"><span>0:15</span><span>1:00</span><span>1:30</span></div>
+  </div>
+  <div class="note info">Vídeo com mais de 1:30? Aí ele não é mais cobrado por nível, e sim por entrega. <a href="#s-tipo" style="color:inherit">Escolha Trailer ou Corporativo lá em cima.</a></div>
+</section>
+
+<!-- 3. CURTO: nível -->
+<section class="step" data-cat="curto">
+  <h2><span class="num">03</span>Qual nível de edição?</h2>
+  <p class="hint">Escolha o que você imagina. Logo abaixo a gente confere se bate com o que o vídeo vai ter.</p>
+  <div class="opts" id="niveis"></div>
+
+  <h3>Veja a diferença</h3>
+  <div class="demos">
+    <figure class="demo"><div class="phone"><div class="pessoa"></div>
+      <div class="cap"><span>o maior erro de quem começa</span><span>é não ter constância</span></div></div>
+      <figcaption>Legenda simples<small>Nível 1</small></figcaption></figure>
+    <figure class="demo"><div class="phone"><div class="pessoa"></div>
+      <div class="cap"><span>o maior <em class="hl" style="font-style:normal">erro</em> de quem começa</span><span>é não ter <em class="hl" style="font-style:normal">constância</em></span></div></div>
+      <figcaption>Legenda com destaque<small>Nível 1</small></figcaption></figure>
+    <figure class="demo"><div class="phone"><div class="pessoa"></div>
+      <div class="cap"><span class="on fixo"><span class="w" style="--i:0">o</span> <span class="w" style="--i:1">maior</span> <span class="w box" style="--i:3">erro</span><br><span class="w" style="--i:4">de</span> <span class="w" style="--i:5">quem</span> <span class="w" style="--i:6">começa</span></span></div>
+      <div class="sfx">♪ pop</div></div>
+      <figcaption>Legenda animada + efeito sonoro no destaque<small>Nível 2</small></figcaption></figure>
+    <figure class="demo"><div class="phone"><div class="pessoa"></div>
+      <div class="stat"><b class="count" data-to="87">87%</b><small>pacientes</small></div>
+      <div class="lt"><b>Dr. Carlos Lima</b><i>Cardiologista</i></div></div>
+      <figcaption>Motion graphics simples<small>Nível 3 · nome e cargo, número que sobe</small></figcaption></figure>
+  </div>
+  <p class="hint" style="margin:4px 0 0">Exemplos ilustrativos. O estilo final segue a identidade do seu vídeo.</p>
+
+  <h3>O que vai ter no seu vídeo?</h3>
+  <div class="opts" id="feats"></div>
+  <div id="lvl-box"></div>
+  <div id="img-box"></div>
+</section>
+
+<!-- 2/3. LONGO -->
+<section class="step" data-cat="trailer corporativo">
+  <h2><span class="num">02</span><span id="longo-title">Detalhes do projeto</span></h2>
+  <p class="hint" id="longo-hint"></p>
+  <div class="opts cols" id="subtipos"></div>
+  <h3>Duração final do vídeo</h3>
+  <div class="slider">
+    <div class="top"><span class="val" id="durL-val">3 min</span><span class="sub" id="durL-sub"></span></div>
+    <input type="range" id="durL" min="1" max="10" step="1" value="3">
+    <div class="scale"><span>1 min</span><span>5 min</span><span>10 min</span></div>
+  </div>
+  <h3>Onde a edição é feita?</h3>
+  <div class="opts cols">
+    <label class="opt"><input type="radio" name="local" value="casa" checked><b>Na ilha do editor</b><small>Você envia o material e recebe o vídeo no prazo.</small><span class="pr" id="pr-casa"></span></label>
+    <label class="opt"><input type="radio" name="local" value="evento"><b>No evento (presencial)</b><small>O editor vai até o evento e entrega lá mesmo. Vídeo de até 3 min.</small><span class="pr" id="pr-evento"></span></label>
+  </div>
+  <div id="local-box"></div>
+</section>
+
+<!-- ROTEIRO (só vídeo curto) -->
+<section class="step" id="s-rot">
+  <h2><span class="num" data-n="roteiro"></span>Você tem roteiro?</h2>
+  <p class="hint">O roteiro é o mapa da edição: o que entra, em que ordem, e como se escreve cada nome.</p>
+  <div class="opts cols">
+    <label class="opt"><input type="radio" name="rot" value="sim" checked><b>Sim, envio o roteiro</b><small>Texto com as falas ou a ordem das cenas, nomes escritos do jeito certo e onde entra cada imagem de apoio.</small></label>
+    <label class="opt"><input type="radio" name="rot" value="nao"><b>Não tenho roteiro</b><small>O editor monta sem guia.</small><span class="pr" id="pr-semrot"></span></label>
+  </div>
+  <div id="rot-box"></div>
+</section>
+
+<!-- EXTRAS -->
+<section class="step">
+  <h2><span class="num" data-n="extras"></span>Inserções à parte</h2>
+  <p class="hint">Motion graphics elaborados e cenas feitas com IA são cobrados à parte, por unidade, e têm limite por vídeo.</p>
+  <div id="extras"></div>
+  <div class="note info"><b>Motion simples</b>: título animado, nome e cargo, número que sobe, ícone ou seta, gráfico simples, chamada final.<br><b>Motion elaborado</b>: 3D, tela de app ou site animada, personagem, logo animada complexa, infográfico longo.<br><b>Inserção com IA</b>: cena ou transição gerada por IA (inclui os créditos e até 3 tentativas por cena).</div>
+  <div id="extras-limit"></div>
+</section>
+
+<!-- MÚSICA -->
+<section class="step">
+  <h2><span class="num" data-n="musica"></span>Música</h2>
+  <p class="hint">Quem escolhe a trilha?</p>
+  <div class="opts cols">
+    <label class="opt"><input type="radio" name="mus" value="cliente" checked><b>Eu envio a música</b><small>Você manda a faixa (com direito de uso).</small></label>
+    <label class="opt"><input type="radio" name="mus" value="editor"><b>O editor escolhe</b><small>Livre escolha do editor, de acordo com o clima do vídeo.</small></label>
+    <label class="opt"><input type="radio" name="mus" value="sem"><b>Sem música</b><small>Só a voz e o som ambiente.</small></label>
+  </div>
+  <div id="mus-box"></div>
+</section>
+
+<!-- QUANTIDADE -->
+<section class="step">
+  <h2><span class="num" data-n="qtd"></span>Quantos vídeos?</h2>
+  <p class="hint">Vídeos com as mesmas escolhas acima.</p>
+  <div class="counter"><div><b>Quantidade de vídeos</b><small id="qty-desc"></small></div><div class="stepper" data-k="qty"></div></div>
+</section>
+
+<!-- PRAZO -->
+<section class="step">
+  <h2><span class="num" data-n="prazo"></span>Prazo e prioridade</h2>
+  <p class="hint">Está com pressa? Dá para passar na frente da fila, com taxa de prioridade.</p>
+  <div class="opts" id="tiers"></div>
+  <div id="tier-box"></div>
+
+  <h3 id="receb-h">Quando você envia o material bruto?</h3>
+  <label class="field"><span id="receb-l">Data e hora em que o material completo chega ao editor</span><input type="datetime-local" id="receb"></label>
+  <div class="deliv">
+    <div><small>O prazo começa</small><b id="d-ini">—</b></div>
+    <div><small>Entrega estimada · sujeita à agenda</small><b id="d-fim">—</b></div>
+  </div>
+  <div id="prazo-box"></div>
+  <div class="note warn"><b>O prazo conta a partir da chegada do material completo, não do fechamento.</b> Se você fechar às 8h dizendo que envia às 9h e só enviar no dia seguinte, o prazo é recalculado a partir do envio. Com prioridade é igual: se o material não chegou no horário combinado, o vídeo volta para a fila normal e a taxa não é devolvida, porque a vaga ficou reservada para você.</div>
+  <div class="note info" id="horario-note"></div>
+</section>
+
+<!-- REGRAS -->
+<section class="step">
+  <h2><span class="num" data-n="regras"></span>Como funciona</h2>
+  <p class="hint">Leia antes de fechar. Isso evita surpresa dos dois lados.</p>
+  <div class="rules" id="rules"></div>
+  <label class="opt" style="margin-top:16px"><input type="checkbox" id="aceite"><b>Li e concordo com as regras acima</b><small>Disponibilidade, prazo, alterações e pagamento.</small></label>
+</section>
+
+<!-- RESUMO -->
+<section class="step" id="s-resumo">
+  <h2><span class="num" data-n="resumo"></span>Seu orçamento</h2>
+  <p class="hint">Valor estimado. O fechamento só vale depois da confirmação do editor.</p>
+  <div class="summary">
+    <table id="linhas"></table>
+    <div class="meta" id="meta"></div>
+    <label class="field"><span>Seu nome</span><input type="text" id="nome" placeholder="Como devo te chamar?"></label>
+    <button class="btn" id="enviar" disabled>Enviar orçamento pelo WhatsApp</button>
+    <div class="note info" style="margin-top:12px"><b>Disponibilidade a confirmar.</b> O editor trabalha numa ilha de edição com outros projetos na fila, ele não fica parado esperando. Seu pedido é confirmado pela ordem de chegada e pela agenda. Paciência, você recebe a resposta em horário comercial.</div>
+  </div>
+</section>
+
+<footer><span id="foot"></span></footer>
+</main>
+
+<div class="bar"><div class="wrap">
+  <div><small>Total estimado</small><div class="tot" id="bar-tot">R$ 0</div></div>
+  <div class="lvl"><small id="bar-lbl">Nível</small><b id="bar-lvl">—</b><br><a href="#s-resumo">ver resumo ↓</a></div>
+</div></div>
+
+<script>
+/* =====================================================================
+   CONFIGURAÇÃO — mude os preços, prazos e regras só aqui.
+   ===================================================================== */
+const C = {
+  marca: "Dionathan · Edição de vídeo",
+  whatsapp: "5562992582376",            // ex.: "5551999998888" (DDI + DDD + número). Vazio = botão copia o resumo.
+  horario: { inicio: 9, fim: 18, dias: [1,2,3,4,5], texto: "segunda a sexta, das 9h às 18h" },
+  hojeAte: 11,                // "Para hoje": material precisa chegar até esta hora
+
+  curto: {
+    niveis: {
+      1: { nome: "Nível 1 · Essencial", preco: 120, prazo: 2,
+           inclui: ["Decupagem e cortes", "Remoção de silêncios e erros", "Zoom e reenquadramento", "Legendas simples com palavras em destaque", "Logo ou marca no vídeo"] },
+      2: { nome: "Nível 2 · Dinâmico", preco: 200, prazo: 3,
+           inclui: ["Tudo do Nível 1", "Legendas animadas", "Transições simples", "Efeitos sonoros só nas legendas em destaque", "Até 3 imagens de apoio (enviadas por você)"] },
+      3: { nome: "Nível 3 · Motion", preco: 320, prazo: 4,
+           inclui: ["Tudo do Nível 2", "Até 3 motions simples (título, nome e cargo, número, ícone, gráfico simples)", "Até 6 imagens de apoio (enviadas por você)"] }
+    },
+    duracaoBase: 60,          // segundos cobertos pelo preço do nível
+    acrescimoLongo: 0.30,     // 61s a 1:30 = +30%
+    acrescimoResumo: 0.20,    // vídeo "resumo" (material avulso) = +20%
+    cameras: { 2: 0.35, 3: 0.60 }, // multicâmera (talking head / depoimento): sincronizar e alternar ângulos
+    semAudio: 0.50,
+    semRoteiro: 0.30,         // vídeo curto sem roteiro           // multicâmera com alguma câmera SEM áudio: sincronia manual (pela boca)
+    imgsInclusas: {1: 0, 2: 3, 3: 6},
+    imgExtraMax:  {1: 0, 2: 2, 3: 4},  // máximo de imagens extras por nível (talking head não é vídeo de B-roll)
+    motionsInclusos: {1: 0, 2: 0, 3: 3}
+  },
+
+  longo: {
+    trailer:     { nome: "Trailer / after movie", preco: 500, minInclusos: 3, minExtra: 150, prazo: 7,
+                   subtipos: ["Casamento", "15 anos", "After movie", "Resumo de evento"] },
+    corporativo: { nome: "Corporativo", preco: 500, minInclusos: 3, minExtra: 150, prazo: 7,
+                   subtipos: ["Institucional", "Evento corporativo", "Depoimentos"] },
+    presencial: 1500          // edição NO EVENTO: vídeo de até 3 min (equipamento, transporte, descarregar material no local)
+  },
+
+  // Inserções cobradas à parte: preço por unidade e limite por vídeo
+  extras: {
+    img:        { nome: "Imagens de apoio extras",       preco: 10,  limite: { curto: 15, longo: 0 } },
+    motion:     { nome: "Motion simples",                preco: 60,  limite: { curto: 4,  longo: 10 } },
+    motionPro:  { nome: "Motion elaborado",              preco: 350, limite: { curto: 3,  longo: 6 } },
+    ia:         { nome: "Inserção com IA",               preco: 150, limite: { curto: 4,  longo: 8 } }
+  },
+
+  // Prioridade: taxa sobre o valor da edição (não incide nas diárias)
+  tiers: {
+    curto: [
+      { id: "padrao",     nome: "Padrão",                    taxa: 0,    desc: "Entra na fila normal." },
+      { id: "prioridade", nome: "Prioridade · próximo dia útil", taxa: 0.5, desc: "Passa na frente da fila." },
+      { id: "hoje",       nome: "Para hoje",                 taxa: 1.0,  desc: "Entrega no mesmo dia até 18h. Só Nível 1 e 2, até 2 vídeos, material até 11h." }
+    ],
+    longo: [
+      { id: "padrao",     nome: "Padrão",                    taxa: 0,    desc: "Entra na fila normal." },
+      { id: "expresso",   nome: "Expresso · metade do prazo", taxa: 0.3, desc: "Prazo reduzido pela metade." },
+      { id: "prioridade", nome: "Prioridade · 3 dias úteis", taxa: 0.5,  desc: "Passa na frente de todos os projetos." }
+    ]
+  },
+
+  alteracoes: { rodadas: 2, musica: 0.30, reestruturacao: 0.60 }
+};
+
+/* ===================================================================== */
+const S = { qty: 1, img: 0, motion: 0, motionPro: 0, ia: 0, picked: 1 };
+const FEATS = [
+  { id: "base",  lvl: 1, nome: "Cortes, legendas simples e logo", desc: "Vem em todo vídeo, você não precisa marcar. Marque abaixo só o que for a mais.", fixed: true },
+  { id: "legan", lvl: 2, nome: "Legendas animadas", desc: "Palavra por palavra, com movimento." },
+  { id: "trans", lvl: 2, nome: "Transições entre cenas", desc: "Passagens simples entre um trecho e outro." },
+  { id: "sfx",   lvl: 2, nome: "Efeitos sonoros", desc: "Só nas legendas em destaque: whoosh, pop, impacto." },
+  { id: "img",   lvl: 2, nome: "Imagens de apoio", desc: "Fotos ou vídeos já escolhidos por você, em pasta separada. Nível 2: até 3 · Nível 3: até 6." },
+  { id: "mot",   lvl: 3, nome: "Motion graphics simples", desc: "Título animado, nome e cargo, número que sobe, ícone, seta." },
+  { id: "graf",  lvl: 3, nome: "Gráficos ou dados animados", desc: "Barras, porcentagens, comparações." }
+];
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const pct = v => Math.round(v * 100) + "%";
+const radio = n => { const e = document.querySelector(`input[name="${n}"]:checked`); return e ? e.value : null; };
+const mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+const isLongo = () => radio("cat") !== "curto";
+
+/* ---------- montagem inicial ---------- */
+$("#marca").textContent = C.marca;
+$("#foot").textContent = C.marca + " · Atendimento " + C.horario.texto + ".";
+$("#pr-resumo").textContent = "+" + pct(C.curto.acrescimoResumo);
+$("#pr-cam2").textContent = "+" + pct(C.curto.cameras[2]);
+$("#pr-cam3").textContent = "+" + pct(C.curto.cameras[3]);
+$("#pr-semaudio").textContent = "+" + pct(C.curto.semAudio);
+const semRotTaxa = () => (isLongo() || radio("rot") !== "nao") ? 0 : C.curto.semRoteiro;
+const semAudio = () => cams() > 1 && radio("aud") === "nao";
+const cams = () => radio("fmt") === "resumo" ? 1 : +radio("cam");
+$("#pr-evento").textContent = brl(C.longo.presencial);
+const presencial = () => isLongo() && radio("local") === "evento";
+
+$("#niveis").innerHTML = [1, 2, 3].map(n => {
+  const L = C.curto.niveis[n];
+  return `<label class="opt"><input type="radio" name="lvl" value="${n}" ${n === 1 ? "checked" : ""}>
+    <span class="pr">a partir de ${brl(L.preco)}</span><b>${L.nome}<span class="badge you hidden" id="you-${n}">seu vídeo</span></b>
+    <ul>${L.inclui.map(i => `<li>${i}</li>`).join("")}</ul>
+    <small>Prazo padrão: ${L.prazo} dias úteis após a chegada do material completo, conforme a disponibilidade da agenda</small></label>`;
+}).join("");
+
+$("#feats").innerHTML = FEATS.map(f => f.fixed
+  ? `<div class="opt fixed"><span class="chk">✓</span><b>${f.nome}<span class="badge inc">Incluso em todos</span></b><small>${f.desc}</small></div>`
+  : `<label class="opt"><input type="checkbox" name="feat" value="${f.id}">
+  <b>${f.nome}<span class="badge l${f.lvl}">Nível ${f.lvl}</span></b><small>${f.desc}</small></label>`).join("");
+
+function stepper(el) {
+  const k = el.dataset.k;
+  el.innerHTML = `<button type="button" data-d="-1">−</button><span id="v-${k}">${S[k]}</span><button type="button" data-d="1">+</button>`;
+  el.addEventListener("click", e => {
+    const d = +e.target.dataset.d || 0; if (!d) return;
+    S[k] = Math.max(k === "qty" ? 1 : 0, Math.min(maxOf(k), S[k] + d));
+    render();
+  });
+}
+function maxOf(k) {
+  if (k === "qty") return 20;
+  if (k === "img" && !isLongo()) return C.curto.imgExtraMax[calc().nivel];
+  const e = C.extras[k]; return e.limite[isLongo() ? "longo" : "curto"];
+}
+
+/* ---------- datas / horário comercial ---------- */
+const isBiz = d => C.horario.dias.includes(d.getDay());
+function nextBizDay(d) { const x = new Date(d); do { x.setDate(x.getDate() + 1); } while (!isBiz(x)); x.setHours(C.horario.inicio, 0, 0, 0); return x; }
+function efetivo(r) { // quando o material "conta" como recebido
+  const x = new Date(r);
+  if (!isBiz(x) || x.getHours() >= C.horario.fim) return nextBizDay(x);
+  if (x.getHours() < C.horario.inicio) x.setHours(C.horario.inicio, 0, 0, 0);
+  return x;
+}
+function addBiz(d, n) { let x = new Date(d); for (let i = 0; i < n; i++) x = nextBizDay(x); x.setHours(C.horario.fim, 0, 0, 0); return x; }
+const fmtD = d => d.toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+function toLocalInput(d) { const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+
+(function initReceb() {
+  const now = new Date(); let d;
+  if (isBiz(now) && now.getHours() < C.horario.fim - 1) { d = new Date(now); d.setMinutes(0, 0, 0); d.setHours(Math.max(C.horario.inicio, now.getHours() + 1)); }
+  else d = nextBizDay(now);
+  $("#receb").value = toLocalInput(d);
+})();
+
+/* ---------- cálculo ---------- */
+function calc() {
+  const cat = radio("cat"), longo = isLongo();
+  const linhas = []; let porVideo = 0, prazo = 0, nivel = null, motivos = [];
+
+  if (!longo) {
+    const req = Math.max(1, ...$$('input[name="feat"]:checked').map(i => FEATS.find(f => f.id === i.value).lvl));
+    nivel = Math.max(S.picked, req);
+    motivos = $$('input[name="feat"]:checked').map(i => FEATS.find(f => f.id === i.value)).filter(f => f.lvl > S.picked);
+    const L = C.curto.niveis[nivel], dur = +$("#durC").value;
+    porVideo = L.preco; linhas.push([`Edição ${L.nome} · ${mmss(dur)}`, L.preco]);
+    if (dur > C.curto.duracaoBase) { const v = L.preco * C.curto.acrescimoLongo; porVideo += v; linhas.push([`Duração acima de ${mmss(C.curto.duracaoBase)} (+${pct(C.curto.acrescimoLongo)})`, v]); }
+    if (cams() > 1) { const v = L.preco * C.curto.cameras[cams()]; porVideo += v; linhas.push([`${cams() === 3 ? "3+" : 2} câmeras: sincronizar e alternar ângulos (+${pct(C.curto.cameras[cams()])})`, v]); }
+    if (semAudio()) { const v = L.preco * C.curto.semAudio; porVideo += v; linhas.push([`Câmera sem áudio: sincronia manual pela imagem (+${pct(C.curto.semAudio)})`, v]); }
+    if (semRotTaxa()) { const v = L.preco * semRotTaxa(); porVideo += v; linhas.push([`Sem roteiro: montagem sem guia (+${pct(semRotTaxa())})`, v]); }
+    if (radio("fmt") === "resumo") { const v = L.preco * C.curto.acrescimoResumo; porVideo += v; linhas.push([`Resumo com material avulso (+${pct(C.curto.acrescimoResumo)})`, v]); }
+    prazo = L.prazo;
+  } else {
+    const P = C.longo[cat], dur = +$("#durL").value, base = presencial() ? C.longo.presencial : P.preco;
+    porVideo = base; linhas.push([`${presencial() ? "Edição no evento" : "Montagem"} ${P.nome} · ${radio("sub") || ""} · até ${P.minInclusos} min`, base]);
+    if (dur > P.minInclusos) { const v = (dur - P.minInclusos) * P.minExtra; porVideo += v; linhas.push([`${dur - P.minInclusos} min além de ${P.minInclusos} (${brl(P.minExtra)}/min)`, v]); }
+    prazo = P.prazo;
+  }
+
+  for (const k of Object.keys(C.extras)) {
+    if (!S[k]) continue; const e = C.extras[k], v = S[k] * e.preco;
+    porVideo += v; linhas.push([`${S[k]}× ${e.nome} (${brl(e.preco)} cada)`, v]);
+  }
+
+  const sub = porVideo * S.qty;
+  if (S.qty > 1) linhas.push([`× ${S.qty} vídeos`, sub - porVideo]);
+
+  const tierList = C.tiers[longo ? "longo" : "curto"];
+  const tier = presencial() ? tierList[0] : (tierList.find(t => t.id === radio("tier")) || tierList[0]);
+  const taxa = sub * tier.taxa;
+  if (taxa) linhas.push([`${tier.nome} (+${pct(tier.taxa)} da edição)`, taxa]);
+
+  // prazo em dias úteis
+  if (!longo) prazo += Math.floor((S.qty - 1) / 2); else prazo += (S.qty - 1) * 3;
+  if (tier.id === "prioridade") prazo = longo ? Math.min(prazo, 3 + (S.qty - 1)) : 1 + Math.floor((S.qty - 1) / 2);
+  if (tier.id === "expresso") prazo = Math.max(1, Math.ceil(prazo / 2));
+  if (tier.id === "hoje") prazo = 0;
+
+  if (presencial()) prazo = 0;
+  return { cat, longo, nivel, motivos, linhas, total: sub + taxa, prazo, tier, presencial: presencial() };
+}
+
+/* ---------- render ---------- */
+let lastCat = null;
+function render() {
+  const cat = radio("cat"), longo = isLongo();
+
+  // seções por categoria
+  $$("[data-cat]").forEach(el => el.classList.toggle("hidden", !el.dataset.cat.split(" ").includes(cat)));
+  if (cat !== lastCat) {
+    if (longo) {
+      const P = C.longo[cat];
+      $("#longo-title").textContent = P.nome;
+      $("#longo-hint").textContent = `Montagem de até ${P.minInclusos} minutos (o tempo de uma música) por ${brl(P.preco)}. Cada minuto a mais: ${brl(P.minExtra)}.`;
+      $("#pr-casa").textContent = brl(P.preco);
+      $("#subtipos").innerHTML = P.subtipos.map((s, i) => `<label class="opt"><input type="radio" name="sub" value="${s}" ${i ? "" : "checked"}><b>${s}</b></label>`).join("");
+    }
+    const tl = C.tiers[longo ? "longo" : "curto"];
+    $("#tiers").innerHTML = tl.map((t, i) => `<label class="opt"><input type="radio" name="tier" value="${t.id}" ${i ? "" : "checked"}>
+      <span class="pr">${t.taxa ? "+" + pct(t.taxa) : "sem taxa"}</span><b>${t.nome}</b><small>${t.desc}</small></label>`).join("");
+    // limites mudam entre curto/longo
+    for (const k of Object.keys(C.extras)) S[k] = Math.min(S[k], maxOf(k));
+    lastCat = cat;
+  }
+
+  // numeração das etapas
+  $("#s-rot").classList.toggle("hidden", longo);
+  let n = longo ? 3 : 4;
+  (longo ? [] : ["roteiro"]).concat(["extras", "musica", "qtd", "prazo", "regras", "resumo"]).forEach(id => { $(`[data-n="${id}"]`).textContent = String(n++).padStart(2, "0"); });
+
+  // edição no evento: no máximo 3 min (vídeo maior só na ilha)
+  const durL = $("#durL"), maxEv = C.longo.trailer.minInclusos;
+  durL.max = presencial() ? maxEv : 10;
+  if (presencial() && +durL.value > maxEv) durL.value = maxEv;
+  $("#durL").closest(".slider").querySelector(".scale").innerHTML = presencial() ? `<span>1 min</span><span>2 min</span><span>${maxEv} min</span>` : "<span>1 min</span><span>5 min</span><span>10 min</span>";
+
+  const R0 = calc();
+  for (const k of Object.keys(C.extras)) S[k] = Math.min(S[k], maxOf(k));
+
+  // extras visíveis conforme nível
+  const extrasVis = Object.keys(C.extras).filter(k => {
+    if (C.extras[k].limite[longo ? "longo" : "curto"] === 0) return false;
+    if (!longo && k === "img") return R0.nivel >= 2;
+    if (!longo && k === "motion") return R0.nivel === 3;
+    return true;
+  });
+  for (const k of Object.keys(C.extras)) if (!extrasVis.includes(k)) S[k] = 0;
+  $("#extras").innerHTML = extrasVis.map(k => {
+    const e = C.extras[k]; let nome = e.nome;
+    if (!longo && k === "img") nome += ` (além das ${C.curto.imgsInclusas[R0.nivel]} inclusas)`;
+    if (!longo && k === "motion") nome += ` extra (além dos ${C.curto.motionsInclusos[3]} inclusos)`;
+    return `<div class="counter"><div><b>${nome}</b><small>${brl(e.preco)} cada · limite ${maxOf(k)} por vídeo</small></div><div class="stepper" data-k="${k}"></div></div>`;
+  }).join("");
+  $$("#extras .stepper").forEach(stepper);
+  const atLimit = extrasVis.filter(k => S[k] >= maxOf(k));
+  $("#extras-limit").innerHTML = atLimit.length ? `<div class="note warn">Você chegou ao limite de <b>${atLimit.map(k => C.extras[k].nome.toLowerCase()).join(", ")}</b>. Precisa de mais? Isso vira um projeto sob medida: fale direto com o editor.</div>` : "";
+
+  // steppers fixos
+  $$('.stepper[data-k="qty"]').forEach(el => { if (!el.innerHTML) stepper(el); });
+  $("#v-qty").textContent = S.qty;
+  $("#qty-desc").textContent = longo ? "Cada vídeo a mais soma 3 dias úteis ao prazo." : "A cada 2 vídeos a mais, +1 dia útil no prazo.";
+
+  // "para hoje" só curto, nível ≤ 2, até 2 vídeos
+  const hojeEl = document.querySelector('input[name="tier"][value="hoje"]');
+  if (hojeEl) {
+    const ok = !longo && R0.nivel <= 2 && S.qty <= 2;
+    hojeEl.disabled = !ok; if (!ok && hojeEl.checked) document.querySelector('input[name="tier"][value="padrao"]').checked = true;
+  }
+
+  const R = calc();
+
+  // nível: caixa do porquê
+  if (!longo) {
+    $$('input[name="lvl"]').forEach(i => i.checked = +i.value === R.nivel);
+    [1, 2, 3].forEach(k => $("#you-" + k).classList.toggle("hidden", k !== R.nivel));
+    $("#lvl-box").innerHTML = R.motivos.length
+      ? `<div class="note info"><b>Seu vídeo passou para o ${C.curto.niveis[R.nivel].nome}.</b> Você tinha escolhido o ${C.curto.niveis[S.picked].nome}, mas marcou:
+         <ul>${R.motivos.map(f => `<li>${f.nome}, que é do Nível ${f.lvl}</li>`).join("")}</ul>Já atualizamos o nível e o valor. Se preferir ficar no ${C.curto.niveis[S.picked].nome}, é só desmarcar.</div>`
+      : `<div class="note ok">Tudo certo: o que você marcou cabe no <b>${C.curto.niveis[R.nivel].nome}</b>.</div>`;
+    $("#cams-wrap").classList.toggle("hidden", radio("fmt") === "resumo");
+    $("#cam-box").innerHTML = cams() > 1 ? `<div class="note warn"><b>Multicâmera tem adicional de +${pct(C.curto.cameras[cams()])}.</b> O editor sincroniza as câmeras pelo áudio, escolhe o melhor ângulo em cada trecho e confere a cor entre elas. É trabalho a mais em cada corte do vídeo. Envie os arquivos de cada câmera em pastas separadas (Câmera A, Câmera B) e, se tiver, o áudio do microfone.</div>` : "";
+    $("#audio-wrap").classList.toggle("hidden", cams() < 2);
+    $("#aud-box").innerHTML = cams() < 2 ? "" : semAudio()
+      ? `<div class="note bad"><b>Sem áudio a sincronia é feita no olho: +${pct(C.curto.semAudio)}.</b> O editor precisa comparar a boca e os movimentos quadro a quadro, em cada câmera, ao longo do vídeo inteiro. É muito mais demorado. Da próxima vez, deixe o microfone de todas as câmeras ligado, mesmo que seja o embutido.</div>`
+      : `<div class="note info"><b>Áudio é obrigatório na multicâmera.</b> Confira antes de enviar: todas as câmeras precisam ter som. Se o material chegar com alguma câmera sem áudio, a sincronia manual (+${pct(C.curto.semAudio)}) é cobrada e o prazo recomeça.</div>`;
+    $("#durC-val").textContent = mmss(+$("#durC").value);
+    $("#durC-sub").textContent = +$("#durC").value > C.curto.duracaoBase ? `acima de ${mmss(C.curto.duracaoBase)}: +${pct(C.curto.acrescimoLongo)}` : "dentro do valor base";
+  } else {
+    const P = C.longo[R.cat], d = +$("#durL").value;
+    $("#durL-val").textContent = d + " min";
+    $("#durL-sub").textContent = d > P.minInclusos ? `+${d - P.minInclusos} min × ${brl(P.minExtra)}` : "dentro do valor base";
+  }
+
+  // imagens de apoio
+  const imgOn = !longo && document.querySelector('input[name="feat"][value="img"]').checked;
+  const ni = C.curto.imgsInclusas[R.nivel], nx = C.curto.imgExtraMax[R.nivel];
+  $("#img-box").innerHTML = imgOn ? `<div class="note bad"><b>Imagem de apoio é escolhida e separada por você, não pelo editor.</b> Mande só as imagens que vão entrar, numa pasta própria, nomeadas na ordem do roteiro (ex.: <i>01_fachada.jpg</i>, <i>02_consultorio.mp4</i>), e marque no roteiro onde cada uma entra.<br><br>Não mande a pasta inteira da captação (ex.: 300 GB do dia todo) para o editor descobrir qual cena combina: isso é seleção de material, não edição. Se a seleção não vier separada, o prazo só começa quando ela chegar.</div>
+    <div class="note info"><b>Limite no ${C.curto.niveis[R.nivel].nome}: ${ni} imagens inclusas${nx ? ` + até ${nx} extras` : ""}.</b> Num talking head a imagem de apoio ilustra a fala, não substitui. Vídeo cheio de B-roll é outro tipo de projeto.</div>` : "";
+
+  // roteiro
+  const tr = C.curto.semRoteiro;
+  $("#pr-semrot").textContent = tr ? "+" + pct(tr) : "sem adicional";
+  $("#rot-box").innerHTML = radio("rot") === "nao"
+    ? (tr ? `<div class="note bad"><b>Sem roteiro a edição custa +${pct(tr)}.</b> O editor tem que adivinhar a ordem, o que é importante e como se escreve cada nome (pessoas, empresas, produtos, termos técnicos). Sem roteiro não tem como conferir o que deve ser entregue: erros de nome ou de ordem são corrigidos como alteração e contam nas rodadas inclusas.</div>`
+          : `<div class="note warn"><b>Trailer pode ser montado sem roteiro</b>, a montagem é criativa. Mas mande uma lista com os nomes (noivos, aniversariante, família) escritos do jeito certo e os momentos que não podem faltar. Nome errado por falta dessa lista conta como alteração.</div>`)
+    : `<div class="note ok">Envie o roteiro junto com o material bruto. Com os nomes escritos do jeito certo e a ordem das cenas, o editor entrega exatamente o combinado, sem adivinhação.</div>`;
+
+  // música
+  const al = C.alteracoes, mus = radio("mus");
+  $("#mus-box").innerHTML = mus === "editor"
+    ? `<div class="note warn"><b>Escolha livre do editor.</b> Escolhendo essa opção você confia na trilha do editor: pedir troca de música depois é cobrado à parte (${pct(al.musica)} do valor do vídeo).</div>`
+    : mus === "cliente" ? `<div class="note info">Envie a música junto com o material bruto. Se quiser trocar a faixa depois da edição pronta, a troca é cobrada (${pct(al.musica)} do valor do vídeo), porque o corte é feito no ritmo da música.</div>` : "";
+
+  // edição no evento
+  $("#local-box").innerHTML = !longo ? "" : R.presencial
+    ? `<div class="note warn"><b>Edição no evento: ${brl(C.longo.presencial)} por vídeo de até 3 min.</b> A responsabilidade é de prioridade total: o editor leva o equipamento, se desloca até o local, descarrega o material lá e entrega o vídeo durante o evento. Por isso custa mais que a edição na ilha.<br><br><b>Limite de 3 minutos.</b> No evento a edição é feita praticamente em tempo real. Vídeo maior que isso não cabe no evento: só na ilha do editor, com prazo normal.</div>
+    <div class="note bad"><b>Backup é responsabilidade do cliente.</b> O editor copia para a máquina dele só o que vai usar na edição. Ele não guarda cópia de segurança, não sobe arquivos para nuvem e não entrega o material bruto organizado. Backup, upload ou cópia de cartões são serviços à parte, combinados antes do evento.</div>
+    <div class="note warn"><b>Ajustes só no local, antes da entrega.</b> Você vê o vídeo no evento e pede os ajustes ali, na hora. Depois que o vídeo é entregue não existe rodada de alteração: qualquer mudança vira um novo trabalho, orçado à parte.</div>`
+    : "";
+  $("#tiers").classList.toggle("hidden", R.presencial);
+
+  // prazo
+  const t = R.tier;
+  $("#tier-box").innerHTML = R.presencial ? `<div class="note info">Na edição no evento não existe fila: a entrega é no próprio evento, no horário combinado com o editor.</div>` : t.taxa ? `<div class="note warn"><b>Vídeos com prioridade são cobrados com +${pct(t.taxa)} sobre o valor da edição.</b> Para entregar antes, o editor passa o seu vídeo na frente de outro cliente que já estava na fila. Por isso precisa valer a pena para os dois.</div>` : "";
+
+  const rv = $("#receb").value; let pb = "";
+  if (rv) {
+    const r = new Date(rv), ini = efetivo(r);
+    let fim;
+    if (R.presencial) { fim = new Date(r); }
+    else if (t.id === "hoje") {
+      fim = new Date(ini); fim.setHours(C.horario.fim, 0, 0, 0);
+      if (!isBiz(r) || r.getHours() >= C.hojeAte || ini.toDateString() !== r.toDateString())
+        pb += `<div class="note bad"><b>"Para hoje" não fecha com esse horário.</b> O material precisa chegar em dia útil até ${C.hojeAte}h para dar tempo de editar até ${C.horario.fim}h. Ninguém fecha às 16h querendo o vídeo às 18h. Escolha Prioridade ou mude o horário de envio.</div>`;
+    } else fim = addBiz(ini, R.prazo);
+    $("#d-ini").textContent = R.presencial ? fmtD(r) : fmtD(ini);
+    $("#d-fim").textContent = R.presencial ? "No próprio evento" : fmtD(fim) + (t.id === "hoje" ? "" : ` · ${R.prazo} dia${R.prazo > 1 ? "s" : ""} út.`);
+    if (r < new Date(Date.now() - 36e5)) pb += `<div class="note bad">Essa data já passou. Coloque ${R.presencial ? "a data real do evento" : "quando o material vai realmente chegar"}.</div>`;
+    if (!R.presencial && ini.getTime() !== r.getTime() && !(r.getHours() < C.horario.inicio && ini.toDateString() === r.toDateString()))
+      pb += `<div class="note info">O envio cai fora do horário comercial, então conta como recebido em ${fmtD(ini)}.</div>`;
+    if (R.presencial) { R.ini = r; R.fim = null; } else { R.ini = ini; R.fim = fim; }
+  } else { $("#d-ini").textContent = "—"; $("#d-fim").textContent = "—"; }
+  $("#receb-h").textContent = R.presencial ? "Quando é o evento?" : "Quando você envia o material bruto?";
+  $("#receb-l").textContent = R.presencial ? "Data e hora de início do evento" : "Data e hora em que o material completo chega ao editor";
+  $("#prazo-box").innerHTML = pb;
+  R.prazoOk = !pb.includes("note bad");
+  const now = new Date();
+  $("#horario-note").innerHTML = `Atendimento em horário comercial: ${C.horario.texto}.` +
+    (!isBiz(now) || now.getHours() < C.horario.inicio || now.getHours() >= C.horario.fim ? ` Você está pedindo fora desse horário: a confirmação sai a partir de ${fmtD(efetivo(now))}.` : "");
+
+  // regras
+  $("#rules").innerHTML = [
+    ["Disponibilidade", "O orçamento não reserva a vaga. A agenda é confirmada pelo editor, por ordem de chegada. Fora do horário comercial, a resposta vem no próximo dia útil."],
+    ["Material bruto", "Envie tudo de uma vez (Drive, WeTransfer), organizado e completo. O prazo começa quando o último arquivo chega. Se atrasar, o prazo é recalculado."],
+    ["Alterações inclusas", `${al.rodadas} rodadas de ajustes simples: trocar uma cena, corrigir legenda errada, ajustar um corte. Na edição no evento os ajustes são feitos só no local, antes da entrega; depois de entregue, não há alteração.`],
+    ["Roteiro (vídeo curto)", "O roteiro é a referência do que deve ser entregue: ordem, falas, nomes e onde entram as imagens de apoio. Sem roteiro a edição tem adicional, e erros de nome ou de ordem contam como alteração."],
+    ["Imagens de apoio", "Escolhidas e separadas pelo cliente, numa pasta só com o que vai entrar, nomeadas na ordem do roteiro, dentro do limite do nível. Pasta bruta para o editor garimpar não é aceita: o prazo começa quando chega a seleção."],
+    ["Edição no evento: backup", "A cópia de segurança dos cartões e arquivos é do cliente. O editor copia só o que vai usar na edição e não é responsável por guardar, subir ou entregar o material bruto. Backup e upload são cobrados à parte."],
+    ["Multicâmera", `Áudio é obrigatório em todas as câmeras. Câmera sem áudio = sincronia manual pela imagem, cobrada à parte (+${pct(C.curto.semAudio)}), mesmo que o pedido tenha sido feito como "com áudio".`],
+    ["Troca de música", `Cobrada à parte: ${pct(al.musica)} do valor do vídeo. Se o editor escolheu a música, não existe troca gratuita.`],
+    ["Reestruturação", `Mudar a história, a ordem ou pedir um vídeo diferente do combinado é reestruturação: ${pct(al.reestruturacao)} do valor do vídeo.`],
+    ["Pagamento e entrega", "Você aprova por um preview com marca d'água. O arquivo final (master) sem marca só é enviado depois do pagamento total."],
+    ["Prioridade", "A taxa de prioridade reserva a vaga na frente da fila. Se o material não chega no horário combinado, o vídeo volta para a fila normal e a taxa não é devolvida."]
+  ].map(([b, p]) => `<div class="rule"><b>${b}</b><p>${p}</p></div>`).join("");
+
+  // resumo
+  $("#linhas").innerHTML = R.linhas.map(([a, v]) => `<tr><td>${a}</td><td>${brl(v)}</td></tr>`).join("") + `<tr class="total"><td>Total estimado</td><td>${brl(R.total)}</td></tr>`;
+  const musTxt = { cliente: "cliente envia", editor: "livre escolha do editor", sem: "sem música" }[mus];
+  $("#meta").innerHTML = `Música: ${musTxt} · ${R.presencial ? "Edição no evento · entrega no local" : R.fim ? "Entrega estimada: " + fmtD(R.fim) : "Informe quando envia o material"} · ${R.presencial ? "ajustes só no local, antes da entrega (sem alteração depois)" : al.rodadas + " rodadas de ajustes simples inclusas"}`;
+  $("#bar-tot").textContent = brl(R.total);
+  $("#bar-lbl").textContent = longo ? "Projeto" : "Nível";
+  $("#bar-lvl").textContent = longo ? C.longo[R.cat].nome : C.curto.niveis[R.nivel].nome;
+  $("#enviar").disabled = !$("#aceite").checked || !R.prazoOk || !$("#receb").value;
+  $("#enviar").textContent = C.whatsapp ? "Enviar orçamento pelo WhatsApp" : "Copiar resumo do orçamento";
+  window._R = R;
+}
+
+function mensagem() {
+  const R = window._R, nome = $("#nome").value.trim();
+  const tipo = R.longo ? `${C.longo[R.cat].nome} (${radio("sub")}) · ${$("#durL").value} min`
+                       : `${C.curto.niveis[R.nivel].nome} · ${({ talking: "Talking head", depoimento: "Depoimento", resumo: "Resumo" })[radio("fmt")]}${cams() > 1 ? ` · ${cams() === 3 ? "3+" : 2} câmeras${semAudio() ? " (sem áudio)" : " (com áudio)"}` : ""} · ${mmss(+$("#durC").value)}`;
+  return [
+    `Olá! ${nome ? "Sou " + nome + ". " : ""}Montei um orçamento no site:`,
+    "", `• ${tipo}`, `• Quantidade: ${S.qty}`,
+    ...R.linhas.map(([a, v]) => `  - ${a}: ${brl(v)}`),
+    ...(R.presencial ? [`• Edição no evento: ${R.ini ? fmtD(R.ini) : "-"} (entrega no local)`] : [`• Prazo: ${R.tier.nome}`,
+    `• Material chega: ${R.ini ? fmtD(R.ini) : "-"}`, `• Entrega estimada: ${R.fim ? fmtD(R.fim) : "-"}`]),
+    ...(R.longo ? [] : [`• Roteiro: ${radio("rot") === "nao" ? "não tenho" : "envio o roteiro"}`]),
+    ...(R.presencial ? ["• Ajustes no local, antes da entrega (sem alteração depois)"] : []),
+    `• Música: ${{ cliente: "eu envio", editor: "livre escolha do editor", sem: "sem música" }[radio("mus")]}`,
+    "", `*Total estimado: ${brl(R.total)}*`, "", "Li e concordo com as regras. Aguardo a confirmação da disponibilidade."
+  ].join("\n");
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener("change", e => {
+  if (e.target.name === "lvl") S.picked = +e.target.value;
+  if (e.target.name === "cat") { S.qty = 1; }
+  render();
+});
+document.addEventListener("input", e => { if (e.target.type === "range" || e.target.type === "datetime-local") render(); });
+$("#enviar").addEventListener("click", async () => {
+  const txt = mensagem();
+  if (C.whatsapp) window.open(`https://wa.me/${C.whatsapp}?text=${encodeURIComponent(txt)}`, "_blank");
+  else { try { await navigator.clipboard.writeText(txt); $("#enviar").textContent = "Resumo copiado ✓"; } catch { alert(txt); } }
+});
+
+/* troca de frase das legendas de exemplo */
+let fr = 0;
+const trocaFrase = () => { document.querySelectorAll(".cap").forEach(c => { const sp = [...c.children].filter(x => x.tagName === "SPAN" && !x.classList.contains("fixo")); sp.forEach((x, i) => x.classList.toggle("on", i === fr % sp.length)); }); fr++; };
+trocaFrase(); setInterval(trocaFrase, 2000);
+/* contador do exemplo de motion (sincronizado com a animação de 4s) */
+(function () {
+  const el = document.querySelector(".count"); if (!el) return;
+  const to = +el.dataset.to;
+  const run = () => { const t0 = performance.now(); const f = now => { const k = Math.min(1, (now - t0) / 700); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))) + "%"; if (k < 1) requestAnimationFrame(f); }; setTimeout(() => requestAnimationFrame(f), 450); };
+  run(); setInterval(run, 4000);
+})();
+render();
+</script>
+</body>
+</html>
